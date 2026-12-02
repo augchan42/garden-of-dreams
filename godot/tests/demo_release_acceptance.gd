@@ -62,7 +62,7 @@ func run() -> void:
  var route = get_parent()
  if tree.current_scene != route:fail("Acceptance must inspect the actual default scene");return
  await tree.process_frame
- if not route.demo_mode or route.room_id != "terminal_room" or route.actions.get_child_count() != 2:
+ if not route.demo_mode or route.room_id != "terminal_room" or button(route.actions,"Garden map") == null:
   fail("Release did not start the terminal demo");return
  if route.find_child("BackdropWash",true,false) != null:fail("Release skipped baked backdrop wash installation");return
  var spills = JSON.parse_string(FileAccess.get_file_as_string("res://lightmaps/terminal-spill-index.json"))
@@ -85,6 +85,28 @@ func run() -> void:
   var suffix = "portrait" if portrait else "desktop"
   if window.get_texture().get_image().save_png(directory + "/release-" + suffix + ".png") != OK:fail("Cannot save release startup image");return
  print("DEMO_RELEASE_STARTUP_PASS: configured terminal, baked wash, seven spills and resize")
+ var gate_mesh := route.find_child("SITE_rockery-gate_MAT_plaster_rock", true, false) as MeshInstance3D
+ var gate_material := gate_mesh.get_surface_override_material(0)
+ if not await click(button(route.actions, "Garden map")):
+  fail("Release pointer did not open the map");return
+ var map = route.garden_map
+ if not map.visible or window.get_camera_3d() != map.camera or route.route_layer.visible:
+  fail("Opening the map did not switch the active camera and interface");return
+ if not await click(map.markers["rockery_gate"]) or not map.enter_button.visible:
+  fail("Release pointer did not select Rockery Gate");return
+ if not await click(map.zoom_in) or map.zoom <= 1.0:
+  fail("Release pointer did not zoom the map");return
+ var map_zoom: float = map.zoom
+ if not await enter(map.close_button):
+  fail("Release keyboard did not close the map");return
+ if map.visible or window.get_camera_3d() != route.camera or gate_mesh.get_surface_override_material(0) != gate_material:
+  fail("Closing the map did not restore the authored camera and lighting");return
+ if not await click(button(route.actions, "Garden map")) or map.zoom != map_zoom or map.selected != "rockery_gate":
+  fail("Returning to the map lost its zoom or selection");return
+ if not await click(map.close_button) or route.room_id != "terminal_room":
+  fail("Closing the map changed the guided visit");return
+ print("DEMO_MAP_ACCEPTANCE_PASS: map camera, pointer selection and zoom, keyboard return, retained zoom and restored lighting")
+
  if not await click(button(route.actions,"Read the terminal")) or not route.output_label.text.contains("Follow the lanterns"):
   fail("Release pointer did not activate terminal");return
  if not await enter(button(route.actions,"Enter the garden")) or not await arrive(route,"rockery_gate"):
