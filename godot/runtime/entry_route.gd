@@ -36,6 +36,13 @@ const GATE_PATH = [Vector3(0,0,32.5), Vector3(0,0,31), Vector3(1.273,0,29.5), Ve
 const WEST_PATH = [Vector3(0,0,1.8),Vector3(-2,0,1.8),Vector3(-2,0,0),Vector3(-7,0,0),Vector3(-19,0,0),Vector3(-23,0,0)]
 const ISLAND_PATH = [Vector3(-23,0,0),Vector3(-26,0,0),Vector3(-31,0,0),Vector3(-35.4,0,0)]
 
+const OVERVIEW := preload("res://runtime/garden_overview.gd")
+
+var route_layer: CanvasLayer
+var practical_lights: Node
+var garden_map: Control
+var map_from_landing := false
+
 var room_id = "terminal_room"
 var travelling = false
 var player: CharacterBody3D
@@ -142,10 +149,10 @@ func _ready() -> void:
  player.add_child(collider)
  add_child(player)
  player.position = CELL_PATH[0] + Vector3(0,.03,0)
- var practicals = preload("res://runtime/practical_lights.gd").new()
- practicals.name = "PracticalLights"
- add_child(practicals)
- practicals.configure(environment,player)
+ practical_lights = preload("res://runtime/practical_lights.gd").new()
+ practical_lights.name = "PracticalLights"
+ add_child(practical_lights)
+ practical_lights.configure(environment,player)
  camera = Camera3D.new()
  camera.name = "RouteCamera"
  camera.near = .06
@@ -165,6 +172,60 @@ func _ready() -> void:
   add_child(demo_audio)
  get_viewport().size_changed.connect(_on_viewport_resized)
  _arrive("terminal_room", true)
+ if demo_mode and _launches_in_map():
+  map_from_landing = true
+  _show_garden_map()
+
+func _launches_in_map() -> bool:
+ if OS.has_feature("web"):
+  return bool(JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('mode') === 'map'"))
+ return "--garden-map" in OS.get_cmdline_user_args()
+
+func _show_garden_map() -> void:
+ if not demo_mode or travelling or has_node("ReadingResult") or has_node("DemoFinale"):
+  return
+ if not is_instance_valid(garden_map):
+  var layer := CanvasLayer.new()
+  layer.layer = 5
+  add_child(layer)
+  garden_map = OVERVIEW.new()
+  garden_map.name = "GardenMap"
+  garden_map.hide()
+  layer.add_child(garden_map)
+  garden_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+  garden_map.configure(get_node("GardenOfDreams"), GATE_PATH)
+  garden_map.close_requested.connect(_close_garden_map)
+  garden_map.place_requested.connect(_enter_map_place)
+ elif garden_map.visible:
+  return
+ route_layer.hide()
+ practical_lights.set_process(false)
+ demo_audio.set_overview_active(true)
+ garden_map.show_map("Play first reading" if map_from_landing else "Return to view")
+
+func _close_garden_map() -> void:
+ if not garden_map.visible:
+  return
+ garden_map.hide_map()
+ practical_lights.set_process(true)
+ map_from_landing = false
+ camera.make_current()
+ demo_audio.set_overview_active(false)
+ route_layer.show()
+ if actions.get_child_count() > 0:
+  actions.get_child(actions.get_child_count() - 1).grab_focus()
+
+func _enter_map_place(id: String) -> void:
+ var arrival: Vector3
+ match id:
+  "rockery_gate": arrival = GATE_PATH.front()
+  "qinfang_ting": arrival = GATE_PATH.back()
+  "ouxiang_xie": arrival = WEST_PATH.back()
+  _: return
+ _close_garden_map()
+ player.position = arrival + Vector3(0, .03, 0)
+ player.velocity = Vector3.ZERO
+ _arrive(id, true)
 
 func _configure_ui_scale(mobile: bool, dpi: int) -> void:
  touch_ui_enabled = mobile
@@ -181,6 +242,7 @@ func _configure_ui_scale(mobile: bool, dpi: int) -> void:
 func _build_ui() -> void:
  var layer = CanvasLayer.new()
  layer.layer = 2
+ route_layer = layer
  add_child(layer)
  var panel = PanelContainer.new()
  command_panel = panel
@@ -248,6 +310,9 @@ func execute_command(text: String) -> void:
   return
  if travelling:
   output_label.text = "You are on the path. The next room's actions will appear when you arrive."
+  return
+ if demo_mode and cmd == "map":
+  _show_garden_map()
   return
  if demo_mode and cmd not in _demo_commands():
   output_label.text = "This first reading follows the lanterns to the bronze table. Choose an action below."
@@ -938,6 +1003,8 @@ func _refresh_actions() -> void:
   actions.remove_child(button)
   button.queue_free()
  var menu = _demo_actions() if demo_mode else ROOMS[room_id].actions
+ if demo_mode:
+  menu = menu + [["Garden map", "map"]]
  for action in menu:
   var button = Button.new()
   button.text = action[0]
@@ -953,6 +1020,7 @@ func _demo_actions() -> Array:
   "qinfang_ting":
    if demo_has_reading:return [["Cast again", "cast"], ["Finish the demo", "finish"], ["Return to the gate", "back"]]
    return [["Examine the table", "table"], ["Cast at the table", "cast"], ["Return to the gate", "back"]]
+  "ouxiang_xie":return [["Look", "look"], ["Examine the tea table", "tea"], ["Return to Qinfang", "back"]]
  return []
 
 func _demo_commands() -> Array[String]:

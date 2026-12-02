@@ -31,7 +31,10 @@ func enter_room(id: String) -> void:
  match id:
   "terminal_room":last_cue = "crt";players.crt.play()
   "rockery_gate":last_cue = "lanterns";players.lanterns.play()
-  "qinfang_ting":last_cue = "water";players.water.play()
+  "qinfang_ting", "ouxiang_xie":last_cue = "water";players.water.play()
+
+func set_overview_active(active: bool) -> void:
+ for player in players.values():player.stream_paused = active
 
 func start_tunnel() -> void:
  last_cue = "tunnel"
