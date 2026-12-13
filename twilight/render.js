@@ -1,0 +1,240 @@
+import * as T from 'three'
+
+export const scene = new T.Scene()
+export const camera = new T.PerspectiveCamera(58, 1, 0.045, 320)
+const renderer = new T.WebGLRenderer({
+  canvas: document.querySelector('canvas'),
+  powerPreference: 'high-performance',
+  antialias: false,
+})
+const mirror = new T.PerspectiveCamera()
+const waterView = new T.WebGLRenderTarget(1, 1)
+const frame = new T.WebGLRenderTarget(1, 1, {
+  samples: 4,
+  generateMipmaps: true,
+  minFilter: T.LinearMipmapLinearFilter,
+})
+const noiseData = new Uint8Array(256 * 256)
+for (let i = 0; i < noiseData.length; i++) noiseData[i] = Math.random() * 256
+const noise = new T.DataTexture(noiseData, 256, 256, T.RedFormat)
+noise.wrapS = noise.wrapT = T.RepeatWrapping
+noise.magFilter = noise.minFilter = T.LinearFilter
+noise.needsUpdate = true
+export const uniforms = {
+  time: { value: 0 },
+  reflected: { value: 0 },
+  dream: { value: 0 },
+  grain: { value: noise },
+  reflection: { value: waterView.texture },
+  resolution: { value: new T.Vector2() },
+  picture: { value: frame.texture },
+}
+const common = `
+uniform float time, reflected, dream;
+uniform sampler2D grain;
+float n(vec2 x){return texture2D(grain,x/256.).x;}
+float fbm(vec2 p){
+ return .53*n(p)+.27*n(p*2.17)+.13*n(p*4.35)+.07*n(p*9.21);
+}
+vec3 mist(vec3 c,vec3 p){
+ float d=length(cameraPosition-p);
+ float low=exp(-max(0.,p.y)*.43);
+ float f=1.-exp(-max(0.,d-3.)*(.011+low*(.016+.017*fbm(p.xz*.19+time*.045))));
+ vec3 air=mix(vec3(.165,.37,.49),vec3(.64,.59,.69),smoothstep(20.,100.,d));
+ air+=vec3(.12,.17,.15)*low;
+ return mix(c,air,clamp(f,0.,1.));
+}
+`
+export function material(vertexShader, fragmentShader, opts = {}) {
+  return new T.ShaderMaterial({
+    uniforms,
+    vertexShader: common + vertexShader,
+    fragmentShader: common + fragmentShader,
+    ...opts,
+  })
+}
+const sky = new T.Mesh(
+  new T.SphereGeometry(220, 48, 24),
+  material(
+    `
+varying vec3 ray;
+void main(){
+ ray=position;
+ gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);
+}`,
+    `
+varying vec3 ray;
+void main(){
+ vec3 d=normalize(ray);
+ float h=max(d.y,0.);
+ vec3 sun=normalize(vec3(.16,.294,-1.));
+ float r=length(d-sun);
+ vec3 color=mix(vec3(.995,.67,.57),vec3(.49,.39,.59),smoothstep(.02,.37,h));
+ color=mix(color,vec3(.055,.106,.225),smoothstep(.19,.68,h));
+ color=mix(color,vec3(.23,.42,.57),smoothstep(.28,1.6,r)*.47);
+ color+=vec3(.32,.17,.06)*exp(-r*4.);
+ vec2 p=d.xz/(.08+h)*vec2(2.,5.)+vec2(time*.015,0.);
+ float vapour=fbm(p*.86+fbm(p*.44)*1.6);
+ float clouds=smoothstep(.39,.77,vapour)*smoothstep(.03,.24,h);
+ color=mix(color,vec3(.23,.23,.425)+.17*max(0.,1.-h*2.),clouds*.68);
+ float star=pow(n(floor(d.xy*530.)),135.);
+ color+=star*pow(1.-length(fract(d.xy*530.)-.5),5.)*smoothstep(.23,.53,h)*2.;
+ color+=vec3(1.,.68,.31)*(.23*exp(-abs(r-.098)*29.)+.24*exp(-r*6.));
+ float moon=1.-smoothstep(.097,.0985,r);
+ vec3 ivory=vec3(1.15,1.025,.825)-vec3(.08,.135,.18)*fbm(d.xy*62.);
+ color=mix(color,ivory,moon);
+ float silk=fbm(d.xy*vec2(6.,68.)+time*.025+vapour*.69);
+ color=mix(color,vec3(.985,.654,.61),smoothstep(.51,.82,silk)*.56*exp(-r*3.));
+ gl_FragColor=vec4(color,1.);
+}`,
+    { side: T.BackSide, depthWrite: false },
+  ),
+)
+sky.renderOrder = -20
+sky.frustumCulled = false
+scene.add(sky)
+
+export const solid = material(
+  `
+attribute vec3 ink;
+attribute float kind;
+varying vec3 p, c;
+varying float k;
+void main(){
+ p=position; c=ink; k=kind;
+ if(kind>1.5&&kind<2.5){
+  p.x+=sin(time*1.38+p.z+.43*p.y)*.11;
+  p.z+=sin(time+.72*p.x+.34*p.y)*.064;
+ }
+ gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+}`,
+  `
+varying vec3 p,c;
+varying float k;
+void main(){
+ if(reflected>.5&&p.y<0.) discard;
+ vec3 color=c;
+ if(k<.5){
+  vec2 st=vec2(p.x+.61*p.y,p.z+p.y);
+  float tex=fbm(st*4.);
+  color*=.79+.32*tex+.11*n(st*69.);
+ }else if(k<1.5){
+  color*=.97+.04*sin(time*3.+p.x)+.016*sin(time*7.);
+  color*=1.-.67*dream;
+ }
+ if(k<2.5) color=mist(color,p);
+ gl_FragColor=vec4(color,1.);
+}`,
+  { side: T.DoubleSide },
+)
+
+const water = new T.Mesh(
+  new T.PlaneGeometry(210, 210),
+  material(
+    `
+varying vec3 p;
+void main(){
+ p=(modelMatrix*vec4(position,1.)).xyz;
+ gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+}`,
+    `
+varying vec3 p;
+uniform vec2 resolution;
+uniform sampler2D reflection;
+void main(){
+ vec2 uv=gl_FragCoord.xy/resolution;
+ vec3 v=cameraPosition-p;
+ float dist=length(v);
+ vec2 a=p.xz*vec2(1.8,6.);
+ float w=fbm(a+vec2(time*.34,time*.71))-.5;
+ float ripple=n(a*2.7+vec2(-time*.5,time))-.5;
+ float wave=sin(a.y*2.2+a.x*.67+time*1.9+w*6.);
+ float slope=(w*.085+ripple*.026+wave*.005)*min(1.,13./dist);
+ vec2 lookup=vec2(uv.x+w*.009,1.-uv.y+slope);
+ vec3 reflectedLight=texture2D(reflection,lookup).rgb;
+ float angle=normalize(v).y;
+ vec3 body=mix(vec3(.028,.105,.16),vec3(.08,.29,.32),.45+w);
+ vec3 col=mix(body,reflectedLight*vec3(.83,.91,.99),.92-.64*angle);
+ col+=vec3(.09,.195,.205)*smoothstep(.19,.46,w+wave*.12);
+ float glint=abs(normalize(v).x+.16);
+ col+=vec3(1.,.7,.49)*exp(-glint*16.)*smoothstep(.22,.48,w+wave*.16)*.81;
+ col=mix(col,vec3(.39,.54,.63),smoothstep(16.,69.,dist)*.74);
+ gl_FragColor=vec4(col,1.);
+}`,
+  ),
+)
+water.rotation.x = -Math.PI / 2
+scene.add(water)
+
+const post = new T.Scene()
+const quad = new T.Mesh(
+  new T.PlaneGeometry(2, 2),
+  material(
+    `
+varying vec2 st;
+void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}
+`,
+    `
+varying vec2 st;
+uniform sampler2D picture;
+uniform vec2 resolution;
+void main(){
+ vec3 c=texture2D(picture,st).rgb;
+ vec3 bloom=.4*textureLod(picture,st,3.).rgb+.32*textureLod(picture,st,4.).rgb+.28*textureLod(picture,st,6.).rgb;
+ c+=max(bloom-.46,0.)*.32;
+ c=(c-.43)*1.2+.40;
+ vec2 corner=st*2.-1.;
+ c*=1.-.17*dot(corner,corner)-.48*pow(1.-st.y,6.);
+ c+=(n(st*resolution+time*5.)-.5)*.026;
+ gl_FragColor=vec4(c,1.);
+}`,
+  ),
+)
+quad.frustumCulled = false
+post.add(quad)
+let quality = 1
+function resize() {
+  const scale = Math.min(devicePixelRatio, Math.sqrt(2200000 / (innerWidth * innerHeight))) * quality
+  const w = Math.round(innerWidth * scale),
+    h = Math.round(innerHeight * scale)
+  renderer.setSize(w, h, false)
+  frame.setSize(w, h)
+  waterView.setSize(Math.ceil(w * 0.57), Math.ceil(h * 0.57))
+  uniforms.resolution.value.set(w, h)
+  camera.aspect = innerWidth / innerHeight
+  camera.fov = camera.aspect < 1 ? 74 : 58
+  camera.updateProjectionMatrix()
+}
+addEventListener('resize', resize)
+resize()
+let last = 0,
+  count = 0,
+  slow = 0
+export function render(t) {
+  uniforms.time.value = t
+  mirror.copy(camera)
+  mirror.position.y *= -1
+  mirror.rotation.x *= -1
+  mirror.rotation.z *= -1
+  uniforms.reflected.value = 1
+  water.visible = false
+  renderer.setRenderTarget(waterView)
+  renderer.render(scene, mirror)
+  uniforms.reflected.value = 0
+  water.visible = true
+  renderer.setRenderTarget(frame)
+  renderer.render(scene, camera)
+  renderer.setRenderTarget(null)
+  renderer.render(post, camera)
+  if (t - last > 0.031) slow++
+  last = t
+  if (++count === 100) {
+    if (slow > 65 && quality > 0.7) {
+      quality *= 0.8
+      frame.samples = 0
+      frame.dispose()
+      resize()
+    }
+    count = slow = 0
+  }
+}

@@ -1,0 +1,235 @@
+import * as view from './render.js'
+import { camera, render } from './render.js'
+import { architecture } from './architecture.js'
+import { garden } from './garden.js'
+import { finish } from './paint.js'
+import { ground, step } from './route.js'
+import { itinerary, turn, aim } from './tour.js'
+import { foot, sound, score } from './audio.js'
+import { dream, interact } from './dream.js'
+
+architecture()
+garden()
+finish(view)
+const update = dream()
+const canvas = document.querySelector('canvas')
+const stick = document.querySelector('#stick')
+const tour = document.querySelector('#tour')
+const keys = new Set()
+let x = 0,
+  z = 16.98,
+  yaw = 0,
+  pitch = 0.04,
+  dx = 0,
+  dz = 0,
+  stride = 0
+let look,
+  move,
+  joyX = 0,
+  joyZ = 0,
+  following = false,
+  index = 0,
+  pause = 0
+let clock = 0,
+  previous = 0,
+  pausedAt = null
+const clamp = (a, b, c) => Math.max(a, Math.min(b, c))
+const blend = (dt, rate) => 1 - Math.exp(-rate * dt)
+function begin() {
+  document.body.classList.add('playing')
+  sound()
+}
+function guide(on) {
+  if (following && !on) pausedAt = [x, z]
+  following = on
+  tour.textContent = on ? 'Pause walk　Ⅱ' : index ? 'Resume walk　→' : 'Follow the path　→'
+}
+function toggle() {
+  begin()
+  if (!following && (!pausedAt || Math.hypot(x - pausedAt[0], z - pausedAt[1]) > 0.08)) {
+    // Enter the circuit at the closest point, including on the return leg.
+    let best = Infinity
+    for (let i = 0; i < itinerary.length; i++) {
+      const [a, b] = itinerary[(i + itinerary.length - 1) % itinerary.length]
+      const [c, d] = itinerary[i],
+        u = c - a,
+        v = d - b
+      const t = clamp(0, ((x - a) * u + (z - b) * v) / (u * u + v * v), 1)
+      const dist = Math.hypot(x - a - t * u, z - b - t * v)
+      if (dist >= best - 0.03) continue
+      const steps = Math.ceil(Math.hypot(c - x, d - z) / 0.09)
+      let clear = true
+      for (let j = 1; j <= steps; j++) {
+        if (ground(x + ((c - x) * j) / steps, z + ((d - z) * j) / steps) === null) {
+          clear = false
+          break
+        }
+      }
+      if (clear) {
+        best = dist
+        index = i
+      }
+    }
+    dx = dz = pause = 0
+  }
+  guide(!following)
+  tour.blur()
+}
+tour.onclick = toggle
+const movement = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
+  if (e.code === 'KeyM') {
+    sound(true)
+    return
+  }
+  if (e.code === 'KeyG') {
+    toggle()
+    return
+  }
+  if (e.code === 'Escape') {
+    guide(false)
+    return
+  }
+  if (e.code === 'KeyE') {
+    begin()
+    interact()
+    return
+  }
+  if (movement.includes(e.code)) {
+    e.preventDefault()
+    begin()
+    guide(false)
+  }
+  keys.add(e.code)
+})
+addEventListener('keyup', (e) => keys.delete(e.code))
+addEventListener('blur', () => {
+  keys.clear()
+  look = move = null
+  joyX = joyZ = 0
+  stick.hidden = true
+})
+canvas.onpointerdown = (e) => {
+  begin()
+  canvas.setPointerCapture(e.pointerId)
+  const state = { id: e.pointerId, x: e.clientX, z: e.clientY }
+  if (e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.44) {
+    guide(false)
+    move = state
+    stick.hidden = false
+    stick.style.left = move.x - 47 + 'px'
+    stick.style.top = move.z - 47 + 'px'
+    stick.firstElementChild.style.transform = ''
+  } else look = state
+}
+canvas.onpointermove = (e) => {
+  if (e.pointerId === look?.id) {
+    const rate = e.pointerType === 'mouse' ? 0.004 : 0.006
+    yaw -= (e.clientX - look.x) * rate
+    pitch = clamp(-1.23, pitch - (e.clientY - look.z) * rate, 1.27)
+    look.x = e.clientX
+    look.z = e.clientY
+  }
+  if (e.pointerId === move?.id) {
+    const a = e.clientX - move.x,
+      b = e.clientY - move.z
+    const size = Math.max(40, Math.hypot(a, b))
+    joyX = a / size
+    joyZ = b / size
+    stick.firstElementChild.style.transform = 'translate(' + joyX * 37 + 'px,' + joyZ * 37 + 'px)'
+  }
+}
+canvas.onlostpointercapture = (e) => {
+  if (e.pointerId === look?.id) look = null
+  if (e.pointerId === move?.id) {
+    move = null
+    joyX = joyZ = 0
+    stick.hidden = true
+  }
+}
+
+function follow(dt) {
+  const [a, b, key, tx, tz] = itinerary[index]
+  const dist = Math.hypot(a - x, b - z)
+  const [u, v] = itinerary[(index + 1) % itinerary.length]
+  const near = clamp(0, 1 - dist / 2.9, 1)
+  const face =
+    key && dist < 1.35
+      ? aim(x, z, tx, tz)
+      : aim(x, z, a + (u - a) * near * 0.37, b + (v - b) * near * 0.37)
+  if (!look) {
+    yaw = turn(yaw, face, blend(dt, 2.8))
+    const target =
+      key === 'flowers' && dist < 3
+        ? -0.42
+        : key === 'tea' && dist < 2
+          ? -0.36
+          : key === 'home'
+            ? 0.04
+            : -0.046
+    pitch += (target - pitch) * blend(dt, 2.4)
+  }
+  if (dist < 0.08) {
+    if (key) {
+      if (!pause) interact(key)
+      pause += dt
+      if (pause < (key === 'home' ? 3.1 : 5.8)) return
+    }
+    pause = 0
+    index = (index + 1) % itinerary.length
+    if (!index) {
+      guide(false)
+      pausedAt = null
+    }
+    return
+  }
+  const speed = keys.has('ShiftLeft') ? 4.6 : 1.91
+  const t = Math.min(1, ((dt * speed) / dist) * (key ? 0.46 + 0.54 * (1 - near) : 1))
+  const nx = x + (a - x) * t,
+    nz = z + (b - z) * t
+  if (ground(nx, nz) === null) {
+    guide(false)
+    pausedAt = null
+    return
+  }
+  x = nx
+  z = nz
+}
+const pressed = (k) => Number(keys.has(k))
+function walk(dt) {
+  yaw += dt * 1.89 * (pressed('ArrowLeft') - pressed('ArrowRight'))
+  const sx = pressed('KeyD') - pressed('KeyA') + joyX
+  const sz = pressed('KeyS') - pressed('KeyW') + pressed('ArrowDown') - pressed('ArrowUp') + joyZ
+  const speed =
+    (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 4.85 : 2.46) / Math.max(1, Math.hypot(sx, sz))
+  dx += ((Math.cos(yaw) * sx + Math.sin(yaw) * sz) * speed - dx) * blend(dt, 10)
+  dz += ((-Math.sin(yaw) * sx + Math.cos(yaw) * sz) * speed - dz) * blend(dt, 10)
+  ;[x, z] = step(x, z, dx * dt, dz * dt)
+}
+export function advance(dt) {
+  clock += dt
+  const a = x,
+    b = z
+  if (following) follow(dt)
+  else walk(dt)
+  const length = Math.hypot(a - x, b - z)
+  const last = stride
+  stride += length * 4.42
+  if (Math.floor(last / Math.PI) !== Math.floor(stride / Math.PI)) foot(Math.cos(stride) * 0.23)
+  const bob = Math.min(1, (length / Math.max(0.0001, dt)) * 0.48)
+  const height = (ground(x, z) ?? 0.78) + 1.61 + Math.sin(clock * 1.38) * 0.009
+  camera.position.set(x, height + Math.sin(2 * stride) * 0.021 * bob, z)
+  camera.rotation.set(pitch + Math.sin(clock * 0.57) * 0.002, yaw, Math.cos(stride) * 0.005 * bob, 'YXZ')
+  update(clock, following)
+  score(clock)
+  return { x, z, index, clock, pause, following }
+}
+function tick(now) {
+  advance(clamp(0, (now - previous) / 1000, 0.075))
+  previous = now
+  render(clock)
+  requestAnimationFrame(tick)
+}
+requestAnimationFrame(tick)
+document.querySelector('#loading').style.opacity = 0
