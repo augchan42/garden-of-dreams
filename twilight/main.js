@@ -7,6 +7,7 @@ import { ground, step } from './route.js'
 import { itinerary, turn, aim } from './tour.js'
 import { foot, sound, score } from './audio.js'
 import { dream, interact } from './dream.js'
+import { occupied, reading } from './secrets.js'
 
 architecture()
 garden()
@@ -79,6 +80,11 @@ tour.onclick = toggle
 const movement = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
+  if (e.code === 'KeyB') {
+    document.querySelector(reading() ? '#close-book' : '#book').click()
+    return
+  }
+  if (reading()) return
   if (e.code === 'KeyM') {
     sound(true)
     return
@@ -208,11 +214,18 @@ function walk(dt) {
   ;[x, z] = step(x, z, dx * dt, dz * dt)
 }
 export function advance(dt) {
+  if (reading()) {
+    keys.clear()
+    dx = dz = 0
+    return { x, z, index, clock, pause, following }
+  }
   clock += dt
   const a = x,
     b = z
-  if (following) follow(dt)
-  else walk(dt)
+  if (!occupied()) {
+    if (following) follow(dt)
+    else walk(dt)
+  }
   const length = Math.hypot(a - x, b - z)
   const last = stride
   stride += length * 4.42

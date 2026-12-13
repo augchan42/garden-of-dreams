@@ -35,6 +35,30 @@
         <path class="mute" d="M4 28L28 4" />
       </svg>
     </button>
+    <button id="book" title="Garden notes (B)" aria-label="Open garden notes" aria-haspopup="dialog">
+      <svg
+        viewBox="0 0 32 32"
+        width="24"
+        height="24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+      >
+        <path
+          d="M16 9 Q11 5 3 6V24Q11 23 16 27Q21 23 29 24V6Q21 5 16 9V27M7 11l5 1.5M7 15l5 1.5M25 11l-5 1.5M25 15l-5 1.5"
+        />
+      </svg>
+    </button>
+    <dialog id="pages" aria-labelledby="notes-title">
+      <button id="close-book" aria-label="Close notes">×</button>
+      <div class="eyebrow" lang="zh-Hant">紅 樓 夢</div>
+      <h2 id="notes-title">Garden notes</h2>
+      <p>
+        There are traces of <i>Dream of the Red Chamber</i> along the path. When a prompt appears, tap it
+        or press E. You can do this during the guided walk.
+      </p>
+      <div id="entries"></div>
+    </dialog>
     <div id="verse" role="status"></div>
     <button id="action" hidden></button>
     <div id="stick" hidden><div></div></div>
