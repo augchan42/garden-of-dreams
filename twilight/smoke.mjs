@@ -23,6 +23,7 @@ try {
     const { advance } = await import('/main.js')
     const { render } = await import('/render.js')
     const { ground } = await import('/route.js')
+    window.simulateStep = () => advance(1 / 60)
     window.sim = (seconds) => {
       let s
       for (let i = 0; i < Math.max(1, seconds * 60); i++) {
@@ -42,6 +43,11 @@ try {
     return state
   }
   await shot('opening', 1)
+  await page.evaluate(() => document.body.classList.add('playing'))
+  await page.addStyleTag({ content: 'body.poster > :not(canvas){visibility:hidden}' })
+  await page.evaluate(() => document.body.classList.add('poster'))
+  await page.screenshot({ path: 'captures/poster.jpg', quality: 97, animations: 'disabled' })
+  await page.evaluate(() => document.body.classList.remove('poster'))
   await page.keyboard.press('g')
   await page.keyboard.press('m')
   await shot('pavilion', 10)
@@ -67,6 +73,28 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(240)
   await shot('portrait', 1)
+  await page.keyboard.press('g')
+  for (const [i, name] of ['butterflies', 'jade', 'kite', 'lock', 'dew'].entries()) {
+    const state = await page.evaluate(() => {
+      for (let i = 0; i < 7000; i++) {
+        const state = window.simulateStep()
+        if (document.querySelector('#action.secret:not([hidden])')) return state
+      }
+      throw Error('Missed secret')
+    })
+    console.log(name, state.x, state.z)
+    if (i === 0) await page.locator('#action').dispatchEvent('click')
+    else await page.keyboard.press('e')
+    await shot(name, 1.55)
+    await page.keyboard.press('b')
+    assert.equal(await page.locator('#entries .read').count(), i + 1)
+    const t = await page.evaluate(() => window.sim(0.2).clock)
+    assert.equal(await page.evaluate(() => window.sim(0.3).clock), t)
+    if (i === 4) await page.screenshot({ path: 'captures/notes.jpg' })
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(70)
+    if (i === 0) await page.setViewportSize({ width: 1280, height: 800 })
+  }
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

@@ -11,11 +11,27 @@ Open `dist/Garden of Dreams.html` in a WebGL 2 browser. To build it from source,
 | WASD or up/down arrows | Walk |
 | Drag or left/right arrows | Look around |
 | Shift | Move faster |
-| E or the on-screen prompt | Interact at the flower mound, chimes or tea table |
+| E or the on-screen prompt | Investigate a discovery or interact with the garden |
+| Book icon or B | Read clues and chapter notes |
 | Follow the path or G | Start, pause or resume the guided walk |
 | M | Toggle audio |
 
 On touchscreens, move with the left thumb and look with the right. Sound starts on the first gesture. You can look around during a guided walk or take over by walking manually. Reload to reset the encounters.
+
+## Garden notes
+
+Look for the star beside an optional prompt, even during a guided walk. The book contains a clue for each unopened entry. Finding an object replaces its clue with a chapter note. The game pauses while the book is open.
+
+<details>
+<summary>Literary references and spoilers</summary>
+
+- [Chapter 27](https://zh.wikisource.org/zh-hant/紅樓夢/第027回) pairs Baochai’s pursuit of two butterflies with Daiyu’s burial of flowers. The overheard question in the game is imagined dialogue.
+- [Chapter 8](https://zh.wikisource.org/zh-hant/紅樓夢/第008回) gives the inscriptions on Baoyu’s jade and Baochai’s gold lock. Inspect both in either order to see them side by side.
+- [Chapter 70](https://zh.wikisource.org/zh-hant/紅樓夢/第070回) describes a butterfly kite in the bamboo and the custom of letting kites carry away misfortune.
+- [Chapter 1](https://zh.wikisource.org/zh-hant/紅樓夢/第001回) tells of Crimson Pearl’s debt of tears. After the other four discoveries, return to the starting pavilion.
+
+The encounters rearrange these events and use original English dialogue and condensed translations.
+</details>
 
 ## Scope and verification
 

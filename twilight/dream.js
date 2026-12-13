@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { secrets, discover } from './secrets.js'
 import { scene, camera, material, uniforms } from './render.js'
 import { between as r } from './paint.js'
 import { deck, rise } from './route.js'
@@ -16,6 +17,7 @@ function drift() {
     instances(2050),
     material(
       `
+ uniform float tears;
  attribute vec4 seed;
  varying vec2 st;
  varying vec4 hue;
@@ -34,9 +36,16 @@ function drift() {
    size=.13+.09*sin(a);
    hue=vec4(1.27,1.05,.36,.57+.42*sin(a));
   }
+  if(tears>0.&&fly<.5){
+    float fall=mod(seed.y*9.-time*4.,9.);
+    p=mix(p,cameraPosition+vec3(seed.x*13.-6.5,fall-3.,seed.z*13.-6.5),tears);
+    hue=mix(hue,vec4(.68,.97,1.,.84),tears);
+    size+=tears*.08;
+    a*=1.-tears;
+  }
   vec4 v=viewMatrix*vec4(p,1.);
   hue.a*=smoothstep(0.,.72,-v.z)*(1.-smoothstep(10.,28.,-v.z));
-  v.xy+=size*mat2(cos(a),-sin(a),sin(a),cos(a))*vec2(position.x,position.y*(fly>.5?1.:sin(a*1.76)*.64));
+  v.xy+=size*mat2(cos(a),-sin(a),sin(a),cos(a))*vec2(position.x*(1.-.84*tears),position.y*(fly>.5?1.:mix(sin(a*1.76)*.64,1.5,tears)));
   gl_Position=projectionMatrix*v;
  }
  `,
@@ -215,11 +224,16 @@ let target,
   verseUntil = 0,
   time = 0,
   echoed = false
+let speech = ''
 function say(text, duration = 5) {
-  verse.textContent = text
+  speech = text
   verseUntil = time + duration
 }
-export function interact(key = target) {
+export function interact(key) {
+  if (key === undefined) {
+    if (discover(time)) return
+    key = target
+  }
   if (!key || seen.has(key)) return
   if (key === 'bridge') {
     seen.add(key)
@@ -246,6 +260,7 @@ function release() {
 }
 action.onclick = () => interact()
 export function dream() {
+  const find = secrets()
   plaque()
   drift()
   const lights = lanternFlight(),
@@ -272,10 +287,15 @@ export function dream() {
       say('他年葬儂知是誰\nWhen my time comes, who will bury me?', 7)
       echoed = true
     }
-    verse.style.opacity = t < verseUntil ? 1 : 0
+    const { prompt, line } = find(t)
+    if (line) verse.textContent = line
+    else if (verse.textContent !== speech) verse.textContent = speech
+    verse.style.opacity = line || t < verseUntil ? 1 : 0
     target = Object.keys(stops).find((k) => !seen.has(k) && distance(...stops[k]) < stops[k][2])
-    action.hidden = following || !target
+    action.hidden = !!line || (!prompt && (following || !target))
+    action.classList.toggle('secret', !!prompt)
     if (!action.hidden)
-      action.textContent = stops[target][3] + (matchMedia('(pointer:coarse)').matches ? '' : '　 E')
+      action.textContent =
+        (prompt || stops[target][3]) + (matchMedia('(pointer:coarse)').matches ? '' : '　 E')
   }
 }
