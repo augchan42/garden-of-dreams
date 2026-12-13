@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <meta name="theme-color" content="#102131" />
+    <link rel="icon" href="data:," />
+    <title>Garden of Dreams · 大觀園</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <canvas aria-label="Walk through Grand View Garden at twilight"></canvas>
+    <div id="opening">
+      <div class="seal" lang="zh-Hant">紅樓<br />一夢</div>
+      <div>
+        <div class="eyebrow">大 觀 園 &nbsp; · &nbsp; GRAND VIEW GARDEN</div>
+        <h1>Garden of Dreams</h1>
+      </div>
+    </div>
+    <button id="tour" title="Guided walk (G)">Follow the path　→</button>
+    <div id="guide">
+      <span class="desktop">W A S D &nbsp; to walk &emsp; Drag to look &emsp; Shift to run</span
+      ><span class="touch">Left thumb to walk &ensp; Drag right to look</span>
+    </div>
+    <button id="sound" aria-label="Turn sound on" title="Sound (M)">
+      <svg
+        viewBox="0 0 32 32"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.45"
+        stroke-linecap="round"
+      >
+        <path d="M4 14v4m6-9v14m6-18v22m6-17v12m6-8v4" />
+        <path class="mute" d="M4 28L28 4" stroke="#182132" stroke-width="4" />
+        <path class="mute" d="M4 28L28 4" />
+      </svg>
+    </button>
+    <div id="verse" role="status"></div>
+    <button id="action" hidden></button>
+    <div id="stick" hidden><div></div></div>
+    <div id="loading">大　觀　園</div>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
