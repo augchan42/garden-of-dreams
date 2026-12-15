@@ -1,7 +1,17 @@
 import * as T from 'three'
 import { camera, setVenue, uniforms } from '../render.js'
 import { aim, turn } from '../tour.js'
-import { changeMusic, cue, hush, palaceStroke, playMusic, enabled } from '../audio.js'
+import {
+  changeMusic,
+  cue,
+  hush,
+  palaceStroke,
+  playMusic,
+  enabled,
+  speak,
+  quietSpeech,
+  speaking,
+} from '../audio.js'
 import { remember } from '../secrets.js'
 import {
   entry,
@@ -58,14 +68,17 @@ function nearest(x, y, points) {
   }
   return best
 }
-function prompt(label = '', line = '', alternate = '') {
+function prompt(label = '', line = '', alternate = '', voice) {
   const message = label + (coarse.matches ? '' : '　 E')
   if (label && action.textContent !== message) action.textContent = message
   action.hidden = !label
   const second = alternate + (coarse.matches ? '' : '　 R')
   if (alternate && again.textContent !== second) again.textContent = second
   again.hidden = !alternate
-  if (verse.textContent !== line) verse.textContent = line
+  if (verse.textContent !== line) {
+    verse.textContent = line
+    if (voice) speak(voice, line)
+  }
   verse.style.opacity = line ? 1 : 0
 }
 
@@ -89,6 +102,7 @@ export function palace() {
   const guide = new T.Vector3()
   const pad = baton(input, undo)
   function change(next) {
+    quietSpeech()
     mode = next
     age = 0
     clock = lastMusic = null
@@ -315,7 +329,6 @@ export function palace() {
     let line = ''
     if (age < 2.53)
       line = bars.every((k) => k === 2) ? 'Count four bubbles.' : '四 海　·　The four seas'
-    if (age >= 22.82) line = '“We saved a seat for the moon.”'
     prompt('', line)
     if (age >= finaleLength) change('audience')
   }
@@ -344,21 +357,31 @@ export function palace() {
       if (u === 1) arrive()
     } else if (mode === 'jelly') {
       if (age > 2.27)
-        prompt(stops[atCarp ? 2 : 1].name, '“The banquet! I’ve overslept.”', 'Keep exploring')
+        prompt(
+          stops[atCarp ? 2 : 1].name,
+          '“The banquet! I’ve overslept.”',
+          'Keep exploring',
+          'jelly',
+        )
     } else if (mode === 'carp') {
       if (age > 3.2)
-        prompt('Meet the orchestra', '“Only eleven? I counted twelve cakes.”', 'Keep exploring')
+        prompt(
+          'Meet the orchestra',
+          '“Only eleven? I counted twelve cakes.”',
+          'Keep exploring',
+          'carp',
+        )
     } else if (mode === 'compose') pose = destination('fourSeas')
     else if (mode === 'play') conductView()
     else if (mode === 'audience') {
       pose = audience()
-      prompt('Follow the king', '“We saved a seat for the moon.”', 'Play again')
+      prompt('Follow the king', '“We saved a seat for the moon.”', 'Play again', 'king')
     } else if (mode === 'ride') {
       pose = flight(Math.min(journey, age))
       if (age > journey) change('table')
     } else if (mode === 'table') {
       pose = flight(journey)
-      prompt('Offer the reflection', '“Did you bring her from the bridge?”')
+      prompt('Offer the reflection', '“Did you bring her from the bridge?”', '', 'king')
     } else if (mode === 'gift') {
       pose = flight(journey)
       const zoom = smoothstep(age, 1.3, 5)
@@ -412,6 +435,7 @@ export function palace() {
     venue.animate(t, {
       open: smoothstep(t - openAt, 0, 1.92),
       feed: t - feedAt,
+      speaking,
       play,
       ride,
       gift,

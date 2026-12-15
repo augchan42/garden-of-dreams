@@ -16,7 +16,10 @@ const porcelain = 0xf1d9ab,
 // one solo, in three groups of three matching the merchant phrases.
 function screen(root, artist) {
   const parts = []
-  const shade = new T.MeshBasicMaterial({ color: new T.Color(0.232, 0.094, 0.161), side: T.DoubleSide })
+  const shade = new T.MeshBasicMaterial({
+    color: new T.Color(0.232, 0.094, 0.161),
+    side: T.DoubleSide,
+  })
   artist.root.traverse((obj) => {
     if (!obj.isMesh || obj.material.transparent) return
     const casts = new T.InstancedMesh(obj.geometry, shade, 9)
@@ -37,7 +40,9 @@ function screen(root, artist) {
       for (let i = 0; i < 9; i++) {
         const j = i - 4,
           beat =
-            age >= 0 && age < concertLength ? Math.max(0, 1 - Math.abs((age * 3) / 5 - i - 0.45)) : 0
+            age >= 0 && age < concertLength
+              ? Math.max(0, 1 - Math.abs((age * 3) / 5 - i - 0.45))
+              : 0
         const swing = sin(t * 2.26 + i * 0.94)
         const h = (0.51 + 0.079 * beat) * span
         scale.makeScale(h, h, 0.015)
@@ -82,7 +87,8 @@ export function theatre(parent) {
       11,
     )
     p.box([s * 4.49, 4.317, 0.804], [0.76, 0.25, 0.41], brass)
-    for (let i = 0; i < 3; i++) paper(p, lights, s * 4.505, 3.718 - 1.088 * i, 1.15, 0.347, red, 1.1)
+    for (let i = 0; i < 3; i++)
+      paper(p, lights, s * 4.505, 3.718 - 1.088 * i, 1.15, 0.347, red, 1.1)
     for (let i = 0; i < 2; i++)
       paper(p, lights, s * (2.29 + i * 0.935), 0.805, 0.743, 0.279, i ? aqua : amber)
   }
@@ -104,9 +110,9 @@ export function theatre(parent) {
   artist.root.position.y = 0.362
   artist.root.scale.setScalar(1.066)
   const silhouettes = screen(root, artist)
-  return (t, age) => {
+  return (t, age, voice) => {
     const playing = age >= 0 && age < concertLength
-    artist.animate(t, 0.08 * sin(t * 2.3), playing ? 1 : 0)
+    artist.animate(t, 0.08 * sin(t * 2.3), playing ? 1 : 0, voice)
     artist.root.rotation.y = sin(t * (playing ? 2.19 : 0.89)) * (playing ? 0.24 : 0.1)
     silhouettes(t, age)
   }
@@ -267,9 +273,10 @@ export function teahouse(parent) {
   for (let i = 0; i < 11; i++)
     wisps.push([0.032 * sin(i), i * 0.039, 0.02 * cos(i), 0.188, [0.092, 0.087, 0.085]])
   const steam = halos(root, wisps)
-  return (t, age) => {
+  return (t, age, voice) => {
     const poured = age >= 1.31
-    const amount = T.MathUtils.smoothstep(age, 0, 0.89) * (1 - T.MathUtils.smoothstep(age, 2.03, 2.91))
+    const amount =
+      T.MathUtils.smoothstep(age, 0, 0.89) * (1 - T.MathUtils.smoothstep(age, 2.03, 2.91))
     kettle.rotation.z = -0.755 * amount
     kettle.position.set(-0.125 + 0.179 * amount, 1.043 + 0.377 * amount, -0.124 + 0.277 * amount)
     const lip = kettle.localToWorld(new T.Vector3(0.443, 0.16, 0.043))
@@ -277,7 +284,7 @@ export function teahouse(parent) {
     stream.position.set(0.488, 0.913, 0.196)
     stream.scale.y = lip.y - teaHeight - 0.913
     tea.visible = poured
-    keeper.animate(t, amount, kettle.localToWorld(handle.set(-0.356, 0.036, 0)))
+    keeper.animate(t, amount, kettle.localToWorld(handle.set(-0.356, 0.036, 0)), voice)
     steam.position.set((poured ? 0.488 : -0.489) + 0.033 * sin(t * 3), 0.96, 0.196)
     steam.rotation.z = 0.129 * sin(t * 2.9)
   }

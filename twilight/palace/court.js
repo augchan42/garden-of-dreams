@@ -21,10 +21,10 @@ export function court() {
   const play = orchestra(scene)
   const feast = banquet(scene)
   function animate(t, state) {
-    glide(t, state.play, state.ride)
+    glide(t, state.play, state.ride, state.speaking('king'))
     feast(t, state.ride, state.gift)
     guide(t, state)
-    swim(t, state.feed, state.play)
+    swim(t, state.feed, state.play, state.speaking('carp'))
     play(t, state)
   }
   return { scene, animate }

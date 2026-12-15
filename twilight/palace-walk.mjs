@@ -25,6 +25,7 @@ export async function palaceWalk(page, shot, portrait = false) {
   await check('carp', 2.53, 'carp')
   await key('e')
   await check('band', 4.6, 'compose')
+  assert.equal(await page.evaluate(() => window.lines.length), 2, 'Pearl and carp speak once each')
   await key('1')
   await key('3')
   await key('Backspace')
@@ -60,9 +61,15 @@ export async function palaceWalk(page, shot, portrait = false) {
   await check('high', 4.37, 'ride')
   await check('over', 5.532, 'ride')
   await check('table', 7.304, 'table')
+  assert.equal(
+    await page.evaluate(() => window.lines.length),
+    4,
+    'The king greets the player and asks about the moon',
+  )
   await key('e')
   await check('guest', 2.593, 'gift')
   await check('rabbit', 3.84, 'gift')
+  assert.equal(await page.evaluate(() => window.lines.length), 4, 'The rabbit caption is narration')
   await key('b')
   await check('book', 0.044, undefined)
   assert.equal(await page.locator('#palace-notes .read').count(), 6)

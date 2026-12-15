@@ -15,6 +15,8 @@ Choose **Visit the fox market** or use the gate at the bamboo grove (N). It’s 
 | Lady Ying | Bring the three trades in any order. Listen for the three phrases in the order above. Look for all nine silhouettes. |
 | Tea above the roofs | Follow the lantern up. Ask the red panda to pour a second cup. Return to the stalls and look for the apprentice on the balcony above the bath. After returning to the garden, check the tea table. |
 
+Listen for different voices from the three merchants, the musician and the red panda. Answer quickly, step away or open the book during a line. The voice should stop. The citrus bath has narration and bubbles only.
+
 Open the book with B. Each red seal plays its discovery. Exchange a trade and check that the concert seal still plays the last performance until you visit the musician again.
 
 Try leaving an offer with Escape, opening the book mid-trip, muting with M and leaving the market with G. The garden should keep your position and walking mode. Revisit the stalls and check what the merchants remember. Reloading clears the session.
@@ -25,5 +27,5 @@ Try leaving an offer with Escape, opening the book mid-trip, muting with M and l
 - [Street](../../market/street.js), [houses](../../market/buildings.js), [counters](../../market/counter.js), [stage and teahouse](../../market/stage.js)
 - [Foxes](../../market/fox.js), [capybaras](../../market/bath.js), [red pandas](../../market/panda.js) and [lanterns](../../market/lanterns.js)
 - [Shared geometry](../../carving.js), [market materials](../../market/art.js), [sky and paving](../../market/night.js), [rooftop effects](../../market/wishes.js) and [return to the garden](../../dream.js)
-- [Score](../../market/score.js) and [choice tests](../../market.test.js)
+- [Voices](../../speech.js), [score](../../market/score.js) and [choice tests](../../market.test.js)
 - [Walkthrough](../../market-walk.mjs), [audio check](../../listen.mjs) and [mixer](../../ensemble.js)

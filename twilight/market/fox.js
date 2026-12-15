@@ -1,3 +1,4 @@
+import { talkingMouth } from '../carving.js'
 import { Paint, group, shadow, tau } from './art.js'
 
 const { sin, cos } = Math
@@ -474,6 +475,8 @@ export function fox(parent, role) {
   const root = group(parent)
   const [fur] = coats[role]
   const { head, eyes } = face(root, role)
+  const mouth =
+    role === 'guest' || role === 'child' ? null : talkingMouth(head, new Paint(), -0.19, 0.432)
   robe(root, role)
   const hand = role === 'shadows' ? pipa(root) : null
   const tail = group(root, 0, 0.252, -0.171)
@@ -497,12 +500,13 @@ export function fox(parent, role) {
   shadow(root, 0, 0.017, 0, 1.18, 0.87)
   return {
     root,
-    animate(t, yaw = 0, busy = 0) {
+    animate(t, yaw = 0, busy = 0, voice = 0) {
+      mouth?.(voice)
       const blink = Math.max(0.04, Math.min(1, Math.abs(((t + 1.12) % 3.78) - 1.9) * 12))
       for (const e of eyes) e.scale.y = blink
       head.rotation.y = yaw + 0.071 * sin(t * 0.93)
       head.rotation.z = 0.044 * sin(t * 1.23) + busy * 0.072
-      head.rotation.x = 0.037 * sin(t * 1.53) + busy * 0.056 * sin(t * 5.03)
+      head.rotation.x = 0.037 * sin(t * 1.53) + busy * 0.056 * sin(t * 5.03) - voice * 0.045
       head.position.y = 1.55 + 0.016 * sin(t * 2.8) + busy * 0.012 * sin(t * 6)
       tail.rotation.z = 0.14 * sin(t * 1.84) + 0.16 * busy * sin(t * 3)
       tail.rotation.y = 0.17 * cos(t * 1.6)

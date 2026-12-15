@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { camera, uniforms } from './render.js'
 import { butterfly, charm, pearl } from './relics.js'
-import { cue, replay } from './audio.js'
+import { cue, replay, speak, quietSpeech } from './audio.js'
 import { palaceNotes } from './palace/invitation.js'
 import { marketNotes } from './market/trades.js'
 import { crane } from './crane.js'
@@ -161,6 +161,7 @@ function writeBook(container, collection) {
   }
 }
 book.onclick = () => {
+  quietSpeech()
   writeBook(entries, memories)
   writeBook(islandNotes, wanderings)
   writeBook(document.querySelector('#market-notes'), marketNotes(marketChoices))
@@ -189,6 +190,7 @@ export function discover(t) {
   const pair =
     (key === 'jade' || key === 'gold') && discovered.has('jade') && discovered.has('gold')
   cue(pair ? 'pair' : key)
+  if (key === 'wings') speak('wings', memories.wings.line.split('\n').at(-1))
   active = {
     key,
     pair,

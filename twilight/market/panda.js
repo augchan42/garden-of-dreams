@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { talkingMouth } from '../carving.js'
 import { Paint, group } from './art.js'
 
 const chestnut = 0xce4a23,
@@ -123,6 +124,7 @@ export function redPanda(parent, apprentice = false) {
     face.oval([0, 0.509, -0.038], [0.059, 0.045, 0.048], 0xedac42)
   }
   face.mesh(head)
+  const mouth = apprentice ? null : talkingMouth(head, new Paint(), -0.18, 0.475, 0.928)
 
   // Keep the front paw attached to the kettle handle through the pour.
   const arms = []
@@ -130,7 +132,8 @@ export function redPanda(parent, apprentice = false) {
     const shoulder = new T.Vector3(s * 0.261, 1.066, 0.011)
     const wool = new Paint()
     wool.oval([0, 0, 0], [0.109, 0.109, 0.124], ebony)
-    for (const j of [-1, 0, 1]) wool.oval([j * 0.048, -0.013, 0.095], [0.024, 0.029, 0.025], 0x694046)
+    for (const j of [-1, 0, 1])
+      wool.oval([j * 0.048, -0.013, 0.095], [0.024, 0.029, 0.025], 0x694046)
     const paw = wool.mesh(root)
     const sleeve = new Paint()
     sleeve.pot(
@@ -148,17 +151,23 @@ export function redPanda(parent, apprentice = false) {
   }
   const up = new T.Vector3(0, 1, 0),
     line = new T.Vector3()
-  function animate(t, pour = 0, handle = null) {
+  function animate(t, pour = 0, handle = null, voice = 0) {
+    mouth?.(voice)
     const blink = Math.min(1, Math.max(0.043, Math.abs(((t + 1.74) % 4.49) - 2.16) * 12))
     for (const eye of eyes) eye.scale.y = blink
     head.position.y = 1.598 + 0.023 * sin(t * 2.149)
-    head.rotation.set(0.023 + 0.139 * pour, 0.16 * sin(t * 0.894) + 0.12 * pour, 0.081 * sin(t * 1.33))
+    head.rotation.set(
+      0.023 + 0.139 * pour - 0.044 * voice,
+      0.16 * sin(t * 0.894) + 0.12 * pour,
+      0.081 * sin(t * 1.33),
+    )
     tail.rotation.z = 0.113 * sin(t * 1.833) + 0.061 * cos(t * 3.3)
     tail.rotation.y = 0.174 * sin(t * 1.21)
     for (const [i, { shoulder, paw, arm }] of arms.entries()) {
       const s = i * 2 - 1
       if (i === 1 && handle) paw.position.copy(root.worldToLocal(handle))
-      else if (i === 1) paw.position.set(0.482 + 0.093 * sin(5 * t), 1.371 + 0.05 * sin(t * 3), 0.387)
+      else if (i === 1)
+        paw.position.set(0.482 + 0.093 * sin(5 * t), 1.371 + 0.05 * sin(t * 3), 0.387)
       else paw.position.set(s * 0.292, 0.936 + 0.026 * cos(t * 2.8), 0.398)
       line.subVectors(paw.position, shoulder)
       arm.position.lerpVectors(shoulder, paw.position, 0.5)

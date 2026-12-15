@@ -65,7 +65,13 @@ function fan(p, x, y, z, r, color) {
       const a = (j / 15 - 0.5) * 2.35
       return [x + sin(a) * r * t, y + cos(a) * r * t, z + 0.031 * (j % 2)]
     }
-    p.face(edge(i, 0.31), edge(i + 1, 0.31), edge(i + 1, 1), edge(i, 1), tint(color, i % 2 ? 0.85 : 1))
+    p.face(
+      edge(i, 0.31),
+      edge(i + 1, 0.31),
+      edge(i + 1, 1),
+      edge(i, 1),
+      tint(color, i % 2 ? 0.85 : 1),
+    )
     p.stroke([[x, y, z], edge(i, 0.91)], 0.007, brass, 4)
     p.stroke([edge(i, 0.964), edge(i + 1, 0.964)], 0.01, cream, 4)
   }
@@ -236,8 +242,8 @@ export function counter(parent, stall, index) {
   q.mesh(charm)
   return {
     merchant,
-    animate(t, yaw, busy) {
-      merchant.animate(t + j, yaw, busy)
+    animate(t, yaw, busy, voice) {
+      merchant.animate(t + j, yaw, busy, voice)
       charm.position.y = 1.497 + 0.085 * sin(t * 2 + j) + busy * 0.097
       charm.rotation.y = t * 0.9
       charm.rotation.z = 0.147 * sin(t * 2.41)

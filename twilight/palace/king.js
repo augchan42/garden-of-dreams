@@ -368,7 +368,7 @@ export function king(parent) {
       thread.rotation.z = 0.163 * sin(t * 1.759 + i * PI) + 0.071 * cos(2.35 * t + i)
       thread.rotation.y = 0.235 * cos(t * 1.24 + i * 3.41)
     }
-    lower.rotation.x = 0.074 + 0.028 * sin(t * 2.3) + (say ? 0.16 * (0.5 + 0.5 * cos(t * 10)) : 0)
+    lower.rotation.x = 0.074 + 0.028 * sin(t * 2.3) + 0.187 * say
   }
   return { root, animate }
 }
