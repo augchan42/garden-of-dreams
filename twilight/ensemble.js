@@ -1,5 +1,5 @@
 import samples from './instruments.mp3?inline'
-import { transport } from './score.js'
+import { transport, gusts, reeds } from './score.js'
 
 // Four seconds per note in one mono recording. Fractional MIDI roots correct
 // the tuning of the individual instruments. See README for sources.
@@ -37,8 +37,22 @@ const gold = [
   [0.75, 69, 1.7],
   [1.5, 66, 2],
 ]
+const breath = (i, t = 0, length = 1.32) => [
+  'flute',
+  (i - 1) * 0.52,
+  [[t, reeds[i], length, length > 1 ? 1 : 0]],
+]
 // prettier-ignore
 const calls = {
+  gourd: [['harp', -.35, [[0,50,2.8],[.38,57,2.23],[.8,64,1.52],[3.1,47,2.7],[3.46,54,2],[3.8,62,1.88],[6.14,43,2.5],[6.58,50,2.2],[7,59,1.6],[9.12,50,2.85],[9.57,57,2]]],
+    ['zither', .25, [[.82,66,1.4],[1.58,69,.6],[1.97,71,2,2],[3.16,69,.7],[3.88,66,1.1],[4.69,62,1.8]]],
+    ['flute', -.07, [[5.25,64,.68],[6.04,66,.74,2],[6.87,69,.38],[7.25,71,.97],[8.32,69,.63],[9.04,74,2.7,2]]]],
+  shade: [['harp', .23, [[0,59,2.62],[.51,54,2.22],[1.06,50,2.29],[1.62,47,2.63]]]],
+  dreaming: [['zither', -.41, [[0,62,1.6],[.17,66,1.42],[.34,69,1.21],[.52,71,1.4],[.71,74,1.66],[.89,78,2.45,2],[4.91,74,1.47],[5.11,76,1.3],[5.38,81,1.61],[7.86,71,.81],[8.61,69,1.8],[10,62,2.43]]],
+    ['flute', .31, [[1.48,71,.44],[1.96,74,.51],[2.51,78,1.46,2],[4.09,76,.47],[4.58,74,.88],[5.54,71,1.17],[6.88,69,.48],[7.4,66,1.13,2],[8.6,64,1.18],[9.94,62,2.4]]]],
+  wind: gusts.map(([at,i,length])=>breath(i,at,length)),
+  return: [['harp', .3, [[0,50,2.88],[.47,57,1.85],[.89,64,1.96],[2.86,50,2.6]]],
+    ['zither',-.2,[[.84,74,1.2],[1.58,71,.82],[2.04,69,.71],[2.9,66,1.6,2],[4.48,62,2]]]],
   wings: [['zither', -.55, [[0, 71, .62], [.16, 74, .72], [.34, 78, 1.1]]],
           ['zither', .55, [[.79, 69, .62], [.96, 71, .72], [1.15, 76, 1.7]]]],
   jade: [['zither', -.33, jade]],
@@ -140,10 +154,10 @@ export function ensemble(ctx, output, recording) {
     const call = stage()
     lastCall = call
     let tail = 0
-    for (const [voice, pan, notes] of phrase) {
+    for (const [voice, pan, notes, level] of phrase) {
       for (const [delay, pitch, length, scoop] of notes) {
         play(
-          { voice, pitch, length, gain: voice === 'flute' ? 0.59 : 0.75, pan, scoop },
+          { voice, pitch, length, gain: level ?? (voice === 'flute' ? 0.59 : 0.75), pan, scoop },
           at + delay,
           call,
         )
@@ -152,7 +166,7 @@ export function ensemble(ctx, output, recording) {
     }
     for (const [node, amount] of [
       [lead, 0.09],
-      [backing, 0.65],
+      [backing, key === 'peng' ? 0.06 : tail > 8 ? 0.38 : 0.65],
     ]) {
       node.gain.cancelScheduledValues(at)
       node.gain.setTargetAtTime(amount, at, 0.081)
@@ -199,5 +213,6 @@ export function ensemble(ctx, output, recording) {
     const notes = pitches.map((pitch, i) => [i * 0.46, pitch, i === pitches.length - 1 ? 1.45 : 0.44])
     cue('answer', [['flute', 0.47, notes]])
   }
-  return { schedule, cue, hush, chime, answer }
+  const blow = (i) => cue('reed', [breath(i)])
+  return { schedule, cue, hush, chime, answer, blow }
 }

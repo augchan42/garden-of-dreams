@@ -4,6 +4,8 @@
 
 Walk through Grand View Garden from *Dream of the Red Chamber*. Choose **Follow the path** for a 95-second guided walk, or use **WASD** to move, drag to look around, and press **E** to interact. On a touchscreen, walk with your left thumb and look around with your right. At the bamboo grove, play three notes on the chimes and wait for the flute.
 
+Choose **Sail in a gourd** for an island journey drawn from the first two Inner Chapters of the *Zhuangzi*. Rest beneath the crooked tree to fly as a butterfly. Play all three hollows in the stone and follow the wind. Your notes become part of the music.
+
 [![The path from the pavilion across the lotus pond](twilight/comparison/desktop.jpg)](https://8bitoracle.com/garden-of-dreams-play/twilight-v1/index.html)
 
 ## Develop the Three.js garden

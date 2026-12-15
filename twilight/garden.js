@@ -16,6 +16,7 @@ import {
   between as r,
 } from './paint.js'
 import { floors, ground } from './route.js'
+import { island } from './island.js'
 
 // Groups of leaves, drawn once into a transparent mask and scattered through the crowns.
 const leaves = [],
@@ -133,7 +134,11 @@ function willow(x, z, s) {
     for (let j = 0; j < 15; j++) {
       let p = plus(tip, scale([r(-0.9, 0.9), r(-0.23, 0.48), r(-0.9, 0.9)], s))
       tuft(p, 1.84 * s, tint(0x347775, r(0.66, 1.23)))
-      const length = Math.min(r(1.6, 4) * s, p[2] < -4 && p[0] > 7 ? p[1] - 3.65 : 8)
+      const channel = x < 0 && p[0] > -18.8 && p[2] > 3.25
+      const length = Math.min(
+        r(1.6, 4) * s,
+        channel ? Math.max(0.84, p[1] - 4.65) : p[2] < -4 && p[0] > 7 ? p[1] - 3.65 : 8,
+      )
       const c = tint(pick([0x437765, 0x23495a, 0x386359]), r(0.75, 1.33))
       for (let l = 0; l < 16; l++) {
         let b = plus(p, [0.024 * sin(l * 0.33), -length / 16, 0.013 * cos(l * 0.39)])
@@ -333,5 +338,6 @@ export function garden() {
       pick([0xf293a9, 0xc85c7c, 0xffddc5]),
     )
   }
+  island(tuft, lotus)
   canopy()
 }

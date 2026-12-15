@@ -16,64 +16,83 @@ try {
     route.fulfill({ contentType: 'text/html', body: '<title>Audio</title>' }),
   )
   await page.goto(server.resolvedUrls.local[0] + 'sound-check')
-  const { peak, low, high, width } = await page.evaluate(async (withCues) => {
-    const { loadNotes, ensemble } = await import('/ensemble.js')
-    const { duration } = await import('/score.js')
-    const rate = 44100
-    const ctx = new OfflineAudioContext(2, (duration + 6) * rate, rate)
-    const band = ensemble(ctx, ctx.destination, await loadNotes(ctx))
-    band.schedule(0, duration + 6)
-    if (withCues) {
-      for (const [at, name] of [
-        [5, 'wings'],
-        [18, 'jade'],
-        [30, 'flowers'],
-        [44, 'bridge'],
-        [46, 'crane'],
-        [61, 'kite'],
-        [69, 'bamboo'],
-        [85, 'pair'],
-        [94, 'tea'],
-        [96, 'lanterns'],
-        [108, 'tears'],
-        [123, 'gold'],
-        [132, 'chimes'],
-      ]) {
-        ctx.suspend(at).then(() => {
-          if (name === 'chimes') {
-            band.chime(69, 0.1)
-            band.answer([66, 69, 71, 74])
-          } else band.cue(name)
-          ctx.resume()
-        })
+  const { peak, low, high, width } = await page.evaluate(
+    async (tour) => {
+      const { loadNotes, ensemble } = await import('/ensemble.js')
+      const { duration, northernTheme } = await import('/score.js')
+      const rate = 44100
+      const seconds = tour === 'island' ? 96 : duration + 6
+      const ctx = new OfflineAudioContext(2, seconds * rate, rate)
+      const band = ensemble(ctx, ctx.destination, await loadNotes(ctx))
+      band.schedule(0, seconds)
+      if (tour) {
+        // Each route has its own listening pass so no call cuts the next one short.
+        const island = [
+          [9.57, 'gourd'],
+          [26, 'shade'],
+          [30.26, 'dreaming'],
+          [49.11, 'wind'],
+          [55.2, 1],
+          [56.15, 0],
+          [57.23, 2],
+          [58.52, 'peng'],
+          [82.45, 'return'],
+        ]
+        const garden = [
+          [5, 'wings'],
+          [18, 'jade'],
+          [30, 'flowers'],
+          [44, 'bridge'],
+          [46, 'crane'],
+          [61, 'kite'],
+          [69, 'bamboo'],
+          [85, 'pair'],
+          [94, 'tea'],
+          [96, 'lanterns'],
+          [108, 'tears'],
+          [123, 'gold'],
+          [132, 'chimes'],
+        ]
+        for (const [at, name] of tour === 'island' ? island : garden) {
+          ctx.suspend(at).then(() => {
+            if (name === 'chimes') {
+              band.chime(69, 0.1)
+              band.answer([66, 69, 71, 74])
+            } else if (name === 'peng') band.cue(name, northernTheme([1, 0, 2]))
+            else if (typeof name === 'number') band.blow(name)
+            else band.cue(name)
+            ctx.resume()
+          })
+        }
       }
-    }
-    const buffer = await ctx.startRendering()
-    const l = buffer.getChannelData(0)
-    const r = buffer.getChannelData(1)
-    let peak = 0,
-      low = 1,
-      high = 0,
-      width = 0
-    const data = new Int16Array(l.length * 2)
-    for (let start = 0; start < l.length; start += rate * 3) {
-      let power = 0
-      for (let i = start; i < start + rate * 3; i++) {
-        peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]))
-        power += l[i] ** 2 + r[i] ** 2
-        width += (l[i] - r[i]) ** 2
-        data[i * 2] = l[i] * 32767
-        data[i * 2 + 1] = r[i] * 32767
+      const buffer = await ctx.startRendering()
+      const l = buffer.getChannelData(0)
+      const r = buffer.getChannelData(1)
+      let peak = 0,
+        low = 1,
+        high = 0,
+        width = 0
+      const data = new Int16Array(l.length * 2)
+      for (let start = 0; start < l.length; start += rate * 3) {
+        let power = 0
+        for (let i = start; i < start + rate * 3; i++) {
+          peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]))
+          power += l[i] ** 2 + r[i] ** 2
+          width += (l[i] - r[i]) ** 2
+          data[i * 2] = l[i] * 32767
+          data[i * 2 + 1] = r[i] * 32767
+        }
+        const rms = Math.sqrt(power / (rate * 6))
+        low = Math.min(low, rms)
+        high = Math.max(high, rms)
       }
-      const rms = Math.sqrt(power / (rate * 6))
-      low = Math.min(low, rms)
-      high = Math.max(high, rms)
-    }
-    const bytes = new Uint8Array(data.buffer)
-    for (let i = 0; i < bytes.length; i += 32768)
-      await window.save(btoa(String.fromCharCode(...bytes.subarray(i, i + 32768))))
-    return { peak, low, high, width: Math.sqrt(width / l.length) }
-  }, process.argv.includes('--cues'))
+      const bytes = new Uint8Array(data.buffer)
+      for (let i = 0; i < bytes.length; i += 32768)
+        await window.save(btoa(String.fromCharCode(...bytes.subarray(i, i + 32768))))
+      return { peak, low, high, width: Math.sqrt(width / l.length) }
+    },
+    process.argv.includes('--island') ? 'island' : process.argv.includes('--cues') ? 'garden' : null,
+  )
   console.log({ peak, low, high, width })
   const pcm = Buffer.concat(chunks)
   const header = Buffer.alloc(44)
@@ -90,7 +109,10 @@ try {
   header.write('data', 36)
   header.writeUInt32LE(pcm.length, 40)
   await mkdir('captures', { recursive: true })
-  await writeFile('captures/garden.wav', Buffer.concat([header, pcm]))
+  await writeFile(
+    process.argv.includes('--island') ? 'captures/island.wav' : 'captures/garden.wav',
+    Buffer.concat([header, pcm]),
+  )
   assert.ok(peak < 0.96 && peak > 0.2, 'check headroom')
   assert.ok(low > 0.009 && high < 0.23, 'check quiet passages and loudest bars')
   assert.ok(width > 0.005, 'check stereo field')
