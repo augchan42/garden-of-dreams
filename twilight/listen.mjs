@@ -20,10 +20,12 @@ try {
     async (tour) => {
       const { loadNotes, ensemble } = await import('/ensemble.js')
       const { duration, northernTheme } = await import('/score.js')
+      const { marketDuration, nineShadows, tradeTheme } = await import('/market/score.js')
       const rate = 44100
-      const seconds = tour === 'island' ? 96 : duration + 6
+      const seconds = tour === 'market' ? marketDuration + 6 : tour === 'island' ? 96 : duration + 6
       const ctx = new OfflineAudioContext(2, seconds * rate, rate)
       const band = ensemble(ctx, ctx.destination, await loadNotes(ctx))
+      if (tour === 'market') band.changeScore(true)
       band.schedule(0, seconds)
       if (tour) {
         // Each route has its own listening pass so no call cuts the next one short.
@@ -53,12 +55,24 @@ try {
           [123, 'gold'],
           [132, 'chimes'],
         ]
-        for (const [at, name] of tour === 'island' ? island : garden) {
+        const market = [
+          [11.5, 'moon'],
+          [17.7, 'bath'],
+          [27, 'dream'],
+          [36, 'memory'],
+          [42, 'shadows'],
+          [61, 'rise'],
+          [71.68, 'skyTea'],
+        ]
+        const choices = { moon: 0, dream: 1, memory: 0 }
+        for (const [at, name] of tour === 'market' ? market : tour === 'island' ? island : garden) {
           ctx.suspend(at).then(() => {
             if (name === 'chimes') {
               band.chime(69, 0.1)
               band.answer([66, 69, 71, 74])
             } else if (name === 'peng') band.cue(name, northernTheme([1, 0, 2]))
+            else if (name === 'shadows') band.cue(name, nineShadows(choices))
+            else if (name in choices) band.cue(name, tradeTheme(name, choices[name]))
             else if (typeof name === 'number') band.blow(name)
             else band.cue(name)
             ctx.resume()
@@ -91,7 +105,13 @@ try {
         await window.save(btoa(String.fromCharCode(...bytes.subarray(i, i + 32768))))
       return { peak, low, high, width: Math.sqrt(width / l.length) }
     },
-    process.argv.includes('--island') ? 'island' : process.argv.includes('--cues') ? 'garden' : null,
+    process.argv.includes('--market')
+      ? 'market'
+      : process.argv.includes('--island')
+        ? 'island'
+        : process.argv.includes('--cues')
+          ? 'garden'
+          : null,
   )
   console.log({ peak, low, high, width })
   const pcm = Buffer.concat(chunks)
@@ -110,7 +130,11 @@ try {
   header.writeUInt32LE(pcm.length, 40)
   await mkdir('captures', { recursive: true })
   await writeFile(
-    process.argv.includes('--island') ? 'captures/island.wav' : 'captures/garden.wav',
+    process.argv.includes('--market')
+      ? 'captures/market.wav'
+      : process.argv.includes('--island')
+        ? 'captures/island.wav'
+        : 'captures/garden.wav',
     Buffer.concat([header, pcm]),
   )
   assert.ok(peak < 0.96 && peak > 0.2, 'check headroom')

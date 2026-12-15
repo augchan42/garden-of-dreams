@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { secrets, discover, occupied } from './secrets.js'
+import { secrets, discover, occupied, sharedTea } from './secrets.js'
 import { scene, camera, material, uniforms } from './render.js'
 import { between as r } from './paint.js'
 import { deck, rise } from './route.js'
@@ -228,6 +228,8 @@ let target,
   time = 0,
   echoed = false
 let speech = ''
+let traceFound = false
+const available = (key) => !seen.has(key) || (key === 'tea' && sharedTea() && !traceFound)
 function say(text, duration = 5) {
   speech = text
   verseUntil = time + duration
@@ -238,7 +240,7 @@ export function interact(key) {
     if (discover(time)) return
     key = target
   }
-  if (!key || seen.has(key)) return
+  if (!key || !available(key)) return
   if (key === 'bridge') {
     seen.add(key)
     say('A skirt brushes the stone behind you.', 3.8)
@@ -250,10 +252,12 @@ export function interact(key) {
     return
   }
   if (!stops[key]) return
+  const revisiting = seen.has(key)
   seen.add(key)
-  say(stops[key][4])
+  if (key === 'tea' && sharedTea()) traceFound = true
+  say(key === 'tea' && sharedTea() ? 'Two tiny wet footprints lead away from the cup.' : stops[key][4])
   cue(key)
-  if (Object.keys(stops).every((k) => seen.has(k))) release()
+  if (!revisiting && Object.keys(stops).every((k) => seen.has(k))) release()
 }
 function release() {
   // Give the player time to hear the last stop before the lanterns.
@@ -263,12 +267,30 @@ function release() {
 }
 export function dream() {
   const find = secrets()
+  const prints = new T.Group()
+  const wet = new T.MeshBasicMaterial({ color: new T.Color(0.29, 0.42, 0.49) })
+  for (const [x, z] of [
+    [15.082, 8.564],
+    [14.941, 8.683],
+  ]) {
+    for (const [offset, w, d] of [
+      [0.031, 0.025, 0.034],
+      [-0.024, 0.039, 0.041],
+    ]) {
+      const drop = new T.Mesh(new T.SphereGeometry(1, 12, 6), wet)
+      drop.position.set(x + offset, 1.422, z)
+      drop.scale.set(w, 0.0024, d)
+      prints.add(drop)
+    }
+  }
+  scene.add(prints)
   plaque()
   drift()
   const lights = lanternFlight(),
     { visitor, shadow } = presence()
   return function update(t, following) {
     time = t
+    prints.visible = sharedTea()
     const { x, z } = camera.position
     const distance = (a, b) => Math.hypot(x - a, z - b)
     const u = 0.5 + 0.225 * Math.sin(t * 0.28)
@@ -310,7 +332,7 @@ export function dream() {
     }
     if (verse.textContent !== (line || speech)) verse.textContent = line || speech
     verse.style.opacity = line || t < verseUntil ? 1 : 0
-    target = Object.keys(stops).find((k) => !seen.has(k) && distance(...stops[k]) < stops[k][2])
+    target = Object.keys(stops).find((k) => available(k) && distance(...stops[k]) < stops[k][2])
     const canPlay = !line && !prompt && seen.has('bamboo') && distance(19, -10.9) < 3.2
     if (canPlay) target = 'chimes'
     action.hidden = !!line || (!canPlay && !prompt && (following || !target))

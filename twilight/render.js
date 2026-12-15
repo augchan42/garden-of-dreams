@@ -264,12 +264,18 @@ resize()
 let last = 0,
   count = 0,
   slow = 0
+let venue
+export function setVenue(next) {
+  venue = next
+}
 export function render(t) {
+  const world = venue?.scene ?? scene
+  const surface = venue?.pavement ?? water
   uniforms.time.value = t
   // Only the Kun swims below the surface. Distort that layer with
   // the same wave field that bends the reflection above it.
   const sea = uniforms.sea.value
-  if (sea >= 0 && sea < 8) {
+  if (!venue && sea >= 0 && sea < 8) {
     submerged.setSize(waterView.width, waterView.height)
     camera.layers.set(1)
     uniforms.below.value = 1
@@ -285,13 +291,13 @@ export function render(t) {
   mirror.rotation.x *= -1
   mirror.rotation.z *= -1
   uniforms.reflected.value = 1
-  water.visible = false
+  surface.visible = false
   renderer.setRenderTarget(waterView)
-  renderer.render(scene, mirror)
+  renderer.render(world, mirror)
   uniforms.reflected.value = 0
-  water.visible = true
+  surface.visible = true
   renderer.setRenderTarget(frame)
-  renderer.render(scene, camera)
+  renderer.render(world, camera)
   renderer.setRenderTarget(null)
   renderer.render(post, camera)
   if (t - last > 0.031) slow++

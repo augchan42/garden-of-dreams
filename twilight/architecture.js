@@ -44,6 +44,25 @@ export function lantern(x, y, z, s = 1) {
   rod([x, y - 0.33 * s, z], [x, y - 0.78 * s, z], 0.023 * s, red, 6, 0.055 * s)
   orb(x, y - 0.425 * s, z, 0.055 * s, 0.055 * s, 0.055 * s, gilt)
 }
+// A lantern gate beyond the bamboo. Leave the chimes and walkable deck clear.
+export function marketGate() {
+  const x = 18.77,
+    z = -13.49
+  for (const s of [-1, 1]) {
+    box(x + s * 1.37, 2.13, z, 0.168, 3.38, 0.21, red)
+    box(x + s * 1.37, 0.83, z, 0.31, 0.49, 0.33, black)
+    box(x + s * 1.37, 3.429, z, 0.371, 0.129, 0.294, gilt)
+    lantern(x + s * 1.028, 2.864, z + 0.084, 0.785)
+    rod([x + s * 1.028, 3.066, z + 0.084], [x + s * 1.028, 3.715, z + 0.084], 0.012, gilt)
+    for (let i = 0; i < 4; i++) {
+      box(x + s * (0.25 + 0.222 * i), 1.976, z - 0.092, 0.173, 2.5, 0.05, 0x5e2233)
+      orb(x + s * (0.25 + 0.222 * i), 2.264, z - 0.046, 0.032, 0.032, 0.032, gilt)
+    }
+  }
+  box(x, 2.027, z - 0.189, 2.576, 2.72, 0.08, [0.94, 0.378, 0.112], 1)
+  box(x, 3.687, z, 3.327, 0.19, 0.253, red)
+  roof(x, 4.009, z, 2.03, 0.754, 0.768, false)
+}
 export function lamp(x, z, h = deck) {
   box(x, h + 0.22, z, 0.29, 0.44, 0.29, black)
   box(x, h + 0.42, z, 0.42, 0.06, 0.42, gilt)
@@ -210,7 +229,13 @@ function bridge([[x, z], [u, v], width, h], index) {
       face(at(t, s, 0.004), at(t + 0.0014, s, 0.004), at(t + 0.0014, r, 0.004), at(t, r, 0.004), black)
     }
     for (let s of [-width / 2, width / 2]) {
-      face(at(t, s), at(b, s), at(b, s, h ? -0.52 : -0.28), at(t, s, h ? -0.52 : -0.28), h ? pale : wood)
+      face(
+        at(t, s),
+        at(b, s),
+        at(b, s, h ? -0.52 : -0.28),
+        at(t, s, h ? -0.52 : -0.28),
+        h ? pale : wood,
+      )
       if (h) rod(at(t, s, -0.47), at(b, s, -0.47), 0.105, 0xb8b3aa)
     }
   }

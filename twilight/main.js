@@ -1,6 +1,6 @@
 import * as view from './render.js'
 import { camera, render } from './render.js'
-import { architecture } from './architecture.js'
+import { architecture, marketGate } from './architecture.js'
 import { garden } from './garden.js'
 import { finish } from './paint.js'
 import { ground, step } from './route.js'
@@ -8,14 +8,18 @@ import { itinerary, turn, aim } from './tour.js'
 import { foot, sound } from './audio.js'
 import { dream, interact } from './dream.js'
 import { playing, ring, sweep, lift } from './chimes.js'
-import { occupied, reading } from './secrets.js'
+import { occupied, reading, marketChoices } from './secrets.js'
 import { voyage } from './voyage.js'
+import { visit } from './market/visit.js'
 
 architecture()
 garden()
+marketGate()
 finish(view)
 const update = dream()
 const trip = voyage()
+const market = visit(marketChoices)
+const gate = document.querySelector('#gate')
 const canvas = document.querySelector('canvas')
 const stick = document.querySelector('#stick')
 const tour = document.querySelector('#tour')
@@ -56,6 +60,10 @@ function guide(on) {
       : 'Follow the path　→'
 }
 function toggle() {
+  if (market.active) {
+    clearInput()
+    return market.leave()
+  }
   begin()
   if (trip.away) return trip.sailBack()
   if (!following && (!pausedAt || Math.hypot(x - pausedAt[0], z - pausedAt[1]) > 0.08)) {
@@ -93,7 +101,17 @@ document.querySelector('#sail').onclick = () => {
   autoSail = true
   guide(true)
 }
+function enterMarket() {
+  if (reading() || playing || trip.away || occupied()) return
+  clearInput()
+  dx = dz = 0
+  sound()
+  market.enter()
+}
+gate.onclick = enterMarket
+document.querySelector('#night').onclick = enterMarket
 function use() {
+  if (market.active) return market.act()
   begin()
   if (!trip.act()) interact()
 }
@@ -110,6 +128,14 @@ addEventListener('keydown', (e) => {
     return
   }
   if (reading()) return
+  if (e.code === 'KeyN' && !gate.hidden) return enterMarket()
+  if (market.active) {
+    if (e.code === 'Escape') {
+      clearInput()
+      return market.escape()
+    }
+    if (/^Digit[12]$/.test(e.code)) return market.choose(Number(e.code.at(-1)) - 1)
+  }
   if (playing) {
     if (/^Digit[1-9]$/.test(e.code)) ring(Number(e.code.at(-1)) - 1)
     if (e.code === 'Escape' || e.code === 'KeyE') interact()
@@ -133,7 +159,7 @@ addEventListener('keydown', (e) => {
   if (movement.includes(e.code)) {
     e.preventDefault()
     begin()
-    if (!trip.away) {
+    if (!trip.away && !market.active) {
       autoSail = false
       guide(false)
     }
@@ -141,20 +167,24 @@ addEventListener('keydown', (e) => {
   keys.add(e.code)
 })
 addEventListener('keyup', (e) => keys.delete(e.code))
-addEventListener('blur', () => {
+function clearInput() {
   keys.clear()
+  tapStart = null
   look = move = null
   joyX = joyZ = 0
   stick.hidden = true
-})
+}
+addEventListener('blur', clearInput)
+let tapStart
 canvas.onpointerdown = (e) => {
   begin()
   canvas.setPointerCapture(e.pointerId)
   if (playing) return sweep(e)
   if (trip.listening) return trip.tap(e)
   const state = { id: e.pointerId, x: e.clientX, z: e.clientY }
+  if (market.active) tapStart = { ...state }
   if (e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.44) {
-    if (!trip.away) {
+    if (!trip.away && !market.active) {
       autoSail = false
       guide(false)
     }
@@ -165,7 +195,13 @@ canvas.onpointerdown = (e) => {
     stick.firstElementChild.style.transform = ''
   } else look = state
 }
+canvas.onpointerup = (e) => {
+  if (tapStart?.id === e.pointerId && market.active) market.tap(e.clientX, e.clientY)
+  tapStart = null
+}
 canvas.onpointermove = (e) => {
+  if (tapStart?.id === e.pointerId && Math.hypot(tapStart.x - e.clientX, tapStart.z - e.clientY) > 7)
+    tapStart = null
   if (playing) {
     if (canvas.hasPointerCapture(e.pointerId)) sweep(e)
     return
@@ -174,7 +210,8 @@ canvas.onpointermove = (e) => {
     const rate = e.pointerType === 'mouse' ? 0.004 : 0.006
     const du = (look.x - e.clientX) * rate,
       dv = (look.z - e.clientY) * rate
-    if (trip.away) trip.look(du, dv)
+    if (market.active) market.look(du, dv)
+    else if (trip.away) trip.look(du, dv)
     else {
       yaw += du
       pitch = clamp(-1.23, pitch + dv, 1.27)
@@ -273,6 +310,10 @@ export function advance(dt) {
   const a = x,
     b = z
   const controls = input()
+  if (market.active) {
+    market.update(dt, controls)
+    return { x, z, index, clock, pause, following, market: market.mode }
+  }
   if (!occupied() && !playing && !trip.away) {
     if (following) follow(dt)
     else walk(dt, controls)
@@ -293,6 +334,7 @@ export function advance(dt) {
   )
   if (!trip.away) update(clock, following)
   trip.update(dt, clock, controls, autoSail)
+  gate.hidden = trip.away || playing || occupied() || Math.hypot(x - 19, z + 10.9) > 3.03
   if (trip.away) {
     autoSail = false
     dx = dz = 0

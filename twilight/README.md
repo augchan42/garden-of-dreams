@@ -2,6 +2,8 @@
 
 A short first-person interpretation of Grand View Garden from *Dream of the Red Chamber*. The player can explore a loop around a lotus pond or take a guided walk of roughly 95 seconds. The route, buildings, trees, water, and music were made for this experiment. The two lines at the flower mound and lantern release come from Lin Daiyu’s *Song of the Burial of Flowers* in chapter 27. The English renderings are original.
 
+[Web game index](docs/README.md) · [Release guide](docs/release.md)
+
 ## Play
 
 Open `dist/Garden of Dreams.html` in a WebGL 2 browser. To build it from source, use Node 22 and run `npm ci` and `npm run build` in this directory. The resulting file works offline. For development use `npm run dev`.
@@ -21,6 +23,11 @@ Open `dist/Garden of Dreams.html` in a WebGL 2 browser. To build it from source,
 | WASD and drag while dreaming | Steer the butterfly. Look up or down as you fly to change height |
 | Tap a hollow or press 1–3 | Play a note on the island |
 | Sail back or G on the island | Return to the same place on the boardwalk |
+| Visit the fox market or N at the bamboo grove | Enter the night market |
+| E or tap a fox | Approach a stall and speak to its owner |
+| 1 or 2 at a stall | Pick an offer |
+| Escape during a conversation | Step away |
+| Leave market or G | Return to the garden |
 
 On touchscreens, move with the left thumb and look with the right. Sound starts on the first gesture. You can look around during a guided walk or take over by walking manually. Reload to reset the encounters.
 
@@ -29,6 +36,10 @@ On touchscreens, move with the left thumb and look with the right. Sound starts 
 Choose **Sail in a gourd** at the start, or board from the first straight stretch of the western walk just after the butterflies. The island is optional. A guided walk resumes after you sail back. If you boarded on foot, you keep manual control.
 
 Rest under the tree. Let the butterfly circle the garden or steer it yourself. Choose **Wake under the tree** to come back. You can also walk straight to the perforated stone on the other side of the landing. Listen, then play all three openings in any order. Choose **Follow the wind**. The zither plays the three pitches in the order you first sounded them, an octave lower. When the bird spreads its wings the flute takes up your phrase. The seal in the book remembers the last version you heard.
+
+## Fox Spirit Night Market
+
+The [market](docs/areas/market.md) is an original story inspired by Pu Songling’s *Strange Tales from a Chinese Studio*. Trade for moonlight, a stolen dream and a memory. After meeting Auntie Bai you can visit the capybaras across the street. Change your choices and the musician plays a different arrangement. Follow the lantern up to the red panda’s teahouse.
 
 ## Garden notes
 
@@ -56,6 +67,8 @@ The encounters rearrange these events and use original English dialogue and cond
 
 *A crane over the pond* is an original 48-bar score in 4/4 at 80 bpm. The zither and flute trade phrases over harp, cello and violin. Discoveries briefly lower the melody while their own themes play. Each browser schedules music locally on its audio clock. The music continues while reading and pauses in a hidden tab.
 
+*The fox who sold the moon* is a 72-bar market score in 6/8 at 96 dotted quarter notes per minute. The opening borrows the garden melody. Short zither strokes and slides on the violin use the same sample bank as the garden. The woodblock is synthesized. Each trade has two musical phrases. The musician plays the three you chose in one of eight arrangements.
+
 At the bamboo grove, choose **Play the chimes**. Play three or more notes and pause for a second. The flute plays back up to the last five pitches. Leaving the chimes resumes the route.
 
 The standalone file embeds 21 individual CC0 samples in `instruments.mp3`. They are trimmed, levelled and arranged in four-second mono slots at 32 kHz. The source order matches `ensemble.js`.
@@ -69,8 +82,8 @@ VSCO recordings by Sam Gossner and Simon Dalzell, sample cutting by Elan Hickler
 
 ## Scope and verification
 
-The layout takes liberties with the novel. It covers one circuit, two side paths and an island. Distant buildings are scenery. The visitor is a painted silhouette on a plane. The lighting uses baked vertex colors. The water reflects a second camera. During the first part of Kun’s ascent a separate layer shows the swimming fish beneath the waves. On slower devices the renderer reduces resolution.
+The layout takes liberties with the novel. The [area guides](docs/README.md) list the playable routes. Distant buildings are scenery. The visitor is a painted silhouette on a plane. The lighting uses baked vertex colors. The water reflects a second camera. During the first part of Kun’s ascent a separate layer shows the swimming fish beneath the waves. On slower devices the renderer reduces resolution.
 
 The [Godot case study](../docs/godot-case-study.md) compares the first view and bridge approach and documents the archived project.
 
-Run `npm test` for path clearance, bridge height, blocking, camera rotation and audio scheduling. With Chrome installed, run `npm run listen` to render the score through the Web Audio mixer to `captures/garden.wav`, including six seconds after the repeat. Add `-- --cues` to hear the walking route’s themes. Run `npm run listen -- --island` for the 96-second island mix in `captures/island.wav`. Run `npm run smoke` with Chrome installed for a deterministic walkthrough, pause and resume, return to manual control, chimes, six original discoveries, five island entries, music replay and viewport captures in `captures/`. Add `-- --portrait` to check the takeoff and opening screen in portrait. This test advances the simulation independently of real time. It does not measure frame rate or test physical phone hardware.
+Run `npm test` for movement, audio, market choices and documentation checks. With Chrome installed, run `npm run listen` to render the score through the Web Audio mixer to `captures/garden.wav`, including six seconds after the repeat. Add `-- --cues` to hear the walking route’s themes. Run `npm run listen -- --island` for the 96-second island mix in `captures/island.wav`. Run `npm run listen -- --market` for the market mix. Run `npm run smoke` with Chrome installed for a deterministic walkthrough of each area, music replay and viewport captures in `captures/`. Add `-- --portrait` to check the takeoff, opening screen and market in portrait. Run `npm run smoke -- --market --portrait` to focus on the market. This test advances the simulation independently of real time. It does not measure frame rate or test physical phone hardware.
