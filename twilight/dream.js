@@ -261,7 +261,6 @@ function release() {
   finished = time
   echoed = false
 }
-action.onclick = () => interact()
 export function dream() {
   const find = secrets()
   plaque()

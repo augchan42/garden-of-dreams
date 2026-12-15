@@ -183,7 +183,6 @@ button:hover {
     font-size: 12px;
   }
   #opening {
-    bottom: 12vh;
     left: 5vw;
   }
   .eyebrow {
@@ -195,35 +194,60 @@ button:hover {
   }
 }
 
-#tour {
+#entries {
+  margin-bottom: 22px;
+}
+#routes {
   position: fixed;
   bottom: 11vh;
   right: 4vw;
+  display: flex;
+  gap: 26px;
+}
+#sail,
+#tour {
   border-bottom: 1px solid #ffe4b07d;
   letter-spacing: 0.06em;
   padding: 6px 0;
   font-size: 18px;
 }
-.playing #tour {
+.playing #sail {
+  display: none;
+}
+.playing #routes {
   top: 29px;
   right: 87px;
   bottom: auto;
+}
+.playing #tour {
   font-size: 14px;
 }
 #opening,
 #guide,
+#sail,
 #tour {
   text-shadow:
     0 1px 4px #160b19,
     0 2px 18px #160b19;
 }
 @media (max-width: 860px) {
-  #tour,
-  .playing #tour {
-    bottom: auto;
+  #opening {
+    bottom: max(18vh, 124px);
+  }
+  #routes {
+    left: 5vw;
+    right: auto;
+    bottom: max(9vh, 58px);
+    gap: clamp(12px, 6vw, 32px);
+  }
+  #sail,
+  #tour {
+    font-size: clamp(14px, 4vw, 17px);
+  }
+  .playing #routes {
+    left: auto;
     top: 18px;
     right: 75px;
-    font-size: 14px;
   }
 }
 #verse {
@@ -298,21 +322,21 @@ button:hover {
 #close-book:hover {
   color: #a82b11;
 }
-#entries section {
+.notes section {
   border-top: 1px solid #73321c45;
   padding: 13px 0;
   display: flex;
   gap: 15px;
   align-items: center;
 }
-#entries .stamp {
+.notes .stamp {
   font-size: 21px;
   flex: 0 0 33px;
   line-height: 33px;
   text-align: center;
   border: 1px dashed #ac613d82;
 }
-#entries button.stamp {
+.notes button.stamp {
   font-family: 'Songti TC', serif;
   padding: 0;
   text-shadow: none;
@@ -323,7 +347,7 @@ button:hover {
   transform: rotate(-4deg);
   border-style: solid;
 }
-#entries button.stamp::after {
+.notes button.stamp::after {
   content: '▶';
   position: absolute;
   bottom: -9px;
@@ -337,26 +361,46 @@ button:hover {
   width: 16px;
   text-indent: 2px;
 }
-#entries button.stamp:hover,
-#entries button.stamp:focus-visible {
+.notes button.stamp:hover,
+.notes button.stamp:focus-visible {
   background: #791709;
   transform: rotate(0);
 }
-#entries button.stamp:active {
+.notes button.stamp:active {
   transform: scale(0.92);
 }
 #pages #replay-hint {
   color: #8b2d14;
   font-style: italic;
 }
-#entries h3 {
+.notes h3 {
   margin: 0 0 4px;
   font-weight: normal;
   font-size: 19px;
   color: #8b2d14;
 }
-#entries p {
+.notes p {
   margin: 0;
+}
+.sailing #verse {
+  bottom: auto;
+  top: 13%;
+}
+#action.voyage {
+  border-color: #9fead3b8;
+  color: #fff2d4;
+  background: #0a252df2;
+}
+#action.voyage:before {
+  content: '舟';
+  color: #acedd4;
+  margin-right: 12px;
+}
+body.island #action.voyage:before {
+  content: none;
+}
+body.listening canvas {
+  cursor: pointer;
 }
 #action.secret {
   border-color: #f9d184;
@@ -385,11 +429,21 @@ button:hover {
     font-size: 16px;
     line-height: 1.25;
   }
+  #routes {
+    bottom: 8vh;
+  }
   #guide {
     bottom: 2vh;
   }
   #opening {
-    bottom: 10vh;
+    bottom: max(21vh, 82px);
+  }
+  .sailing #verse {
+    top: 19%;
+  }
+  .island #verse {
+    font-size: 16px;
+    line-height: 1.28;
   }
   #action {
     bottom: 3%;

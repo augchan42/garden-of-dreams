@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
+import { crossing } from './crossing.mjs'
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 5297, strictPort: true } })
 await server.listen()
@@ -12,7 +13,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1410, height: 600 } })
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text())
+    if (m.type() === 'error' || m.text().includes('Music unavailable')) errors.push(m.text())
   })
   // Stop the render loop, then drive the same simulation deterministically.
   await page.addInitScript(() => {
@@ -28,23 +29,25 @@ try {
       return start.call(this, when, offset, ...args)
     }
   })
-  await page.goto(server.resolvedUrls.local[0])
-  await page.evaluate(async () => {
-    const { advance } = await import('/main.js')
-    const { render } = await import('/render.js')
-    const { ground } = await import('/route.js')
-    window.simulateStep = () => advance(1 / 60)
-    window.sim = (seconds) => {
-      let s
-      for (let i = 0; i < Math.max(1, seconds * 60); i++) {
-        s = advance(1 / 60)
-        if (ground(s.x, s.z) === null) throw Error('Off path ' + JSON.stringify(s))
+  async function loadGarden() {
+    await page.goto(server.resolvedUrls.local[0])
+    await page.evaluate(async () => {
+      const { advance } = await import('/main.js')
+      const { render } = await import('/render.js')
+      const { ground } = await import('/route.js')
+      window.simulateStep = () => advance(1 / 60)
+      window.sim = (seconds) => {
+        let s
+        for (let i = 0; i < Math.max(1, seconds * 60); i++) {
+          s = advance(1 / 60)
+          if (ground(s.x, s.z) === null) throw Error('Off path ' + JSON.stringify(s))
+        }
+        render(s.clock)
+        return s
       }
-      render(s.clock)
-      return s
-    }
-  })
-  await page.waitForTimeout(1650)
+    })
+    await page.waitForTimeout(1650)
+  }
   async function shot(name, seconds) {
     const state = await page.evaluate((t) => window.sim(t), seconds)
     await page.waitForTimeout(350)
@@ -52,6 +55,7 @@ try {
     await page.screenshot({ path: 'captures/' + name + '.jpg', quality: 95, animations: 'disabled' })
     return state
   }
+  await loadGarden()
   await shot('opening', 1)
   await page.evaluate(() => document.body.classList.add('playing'))
   await page.addStyleTag({ content: 'body.poster > :not(canvas){visibility:hidden}' })
@@ -157,6 +161,8 @@ try {
     await page.waitForTimeout(70)
     if (i === 0) await page.setViewportSize({ width: 1280, height: 800 })
   }
+  await loadGarden()
+  await crossing(page, shot)
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

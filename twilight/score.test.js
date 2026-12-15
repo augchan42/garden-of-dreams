@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { duration, score, transport } from './score.js'
+import { duration, score, transport, reeds, gusts, northernTheme } from './score.js'
 
 test('the score covers the guided walk and has a quieter second section', () => {
   assert.equal(duration, 144)
@@ -12,6 +12,46 @@ test('the score covers the guided walk and has a quieter second section', () => 
   )
   assert.ok(score.some((n) => n.voice === 'flute' && n.at > 96))
   assert.ok(!score.some((n) => n.voice === 'violin' && n.at >= 96 && n.at < 120))
+})
+
+test('each hollow has a voice and each permutation returns on zither and flute', () => {
+  assert.deepEqual(new Set(gusts.map(([, i]) => i)), new Set([0, 1, 2]))
+  const melodies = new Set()
+  for (const order of [
+    [0, 1, 2],
+    [0, 2, 1],
+    [1, 0, 2],
+    [1, 2, 0],
+    [2, 0, 1],
+    [2, 1, 0],
+  ]) {
+    const theme = northernTheme(order)
+    const notes = (instrument) => theme.find(([voice]) => voice === instrument)[2]
+    const phrase = order.map((i) => reeds[i])
+    assert.deepEqual(
+      notes('zither')
+        .slice(0, 3)
+        .map(([, pitch]) => pitch + 12),
+      phrase,
+    )
+    assert.deepEqual(
+      notes('flute')
+        .filter(([t]) => t >= 13 && t < 16)
+        .map(([, pitch]) => pitch),
+      phrase,
+    )
+    melodies.add(phrase.join(','))
+    for (const [, pan, line] of theme) {
+      assert.ok(Math.abs(pan) <= 1)
+      assert.ok(
+        line.every(
+          ([t, pitch, length]) =>
+            t >= 0 && t + length <= 22 && pitch >= 38 && pitch <= 81 && length > 0,
+        ),
+      )
+    }
+  }
+  assert.equal(melodies.size, 6)
 })
 
 test('overlapping lookahead windows schedule each attack once, including at the repeat', () => {

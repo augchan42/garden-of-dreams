@@ -9,6 +9,7 @@ const renderer = new T.WebGLRenderer({
 })
 const mirror = new T.PerspectiveCamera()
 const waterView = new T.WebGLRenderTarget(1, 1)
+const submerged = new T.WebGLRenderTarget(1, 1)
 const frame = new T.WebGLRenderTarget(1, 1, {
   samples: 4,
   generateMipmaps: true,
@@ -25,6 +26,11 @@ export const uniforms = {
   reflected: { value: 0 },
   dream: { value: 0 },
   splash: { value: -1 },
+  sea: { value: -1 },
+  below: { value: 0 },
+  fish: { value: submerged.texture },
+  wake: { value: new T.Vector4() },
+  blink: { value: 0 },
   strikes: { value: new Float32Array(9).fill(-10) },
   grain: { value: noise },
   reflection: { value: waterView.texture },
@@ -153,6 +159,9 @@ varying vec3 p;
 uniform vec2 resolution;
 uniform sampler2D reflection;
 uniform float splash;
+uniform vec4 wake;
+uniform float sea;
+uniform sampler2D fish;
 void main(){
  vec2 uv=gl_FragCoord.xy/resolution;
  vec3 v=cameraPosition-p;
@@ -169,12 +178,36 @@ void main(){
    ring=sin(front*17.)*exp(-abs(front)*3.1)*smoothstep(0.,.15,splash)*(1.-smoothstep(.6,2.65,splash));
    slope+=ring*.09;
  }
+ vec2 hull=p.xz-wake.xy;
+ float trail=dot(hull,wake.zw);
+ float reach=length(hull)-.27*trail;
+ float foam=0.;
+ if(reach<4.6){
+   float v=abs(dot(hull,vec2(-wake.w,wake.z)));
+   float arc=length(vec2(v,trail*.54));
+   float front=arc-time*.53+w*.09;
+   foam=.26*cos(front*15.)*smoothstep(.55,.91,arc)*(1.-smoothstep(.82,1.72,arc));
+   foam+=.18*sin((v-trail*.36)*21.+w*2.)*smoothstep(.7,1.5,trail)
+     *(1.-smoothstep(1.8,4.6,reach))*exp(-6.*abs(v-trail*.36));
+   slope+=foam*.15;
+ }
+ if(sea>4.6 && sea<12.){
+   float t=sea-4.6;
+   float front=length((p.xz-vec2(1.,2.46))*vec2(.8,1.))-t*1.64;
+   ring+=cos(front*10.+w*2.)*exp(-abs(front)*.94)*smoothstep(0.,1.,t)*(1.-smoothstep(1.5,7.4,t));
+   slope+=ring*.065;
+ }
  vec2 lookup=vec2(uv.x+w*.009,1.-uv.y+slope);
  vec3 reflectedLight=texture2D(reflection,lookup).rgb;
  float angle=normalize(v).y;
  vec3 body=mix(vec3(.028,.105,.16),vec3(.08,.29,.32),.45+w);
  vec3 col=mix(body,reflectedLight*vec3(.83,.91,.99),.92-.64*angle);
- col+=vec3(.49,.55,.65)*max(0.,ring);
+ if(sea>=0. && sea<8.){
+   vec4 kun=texture2D(fish,uv+vec2(w*.008,slope*.42));
+   vec3 deep=kun.rgb*vec3(.67,.92,1.)+vec3(.04,.18,.2);
+   col=mix(col,deep+.12*wave+.23*w,kun.a*(.74+.13*angle));
+ }
+ col+=vec3(.49,.55,.65)*max(0.,ring)+vec3(.64,.87,.83)*max(0.,foam);
  col+=vec3(.09,.195,.205)*smoothstep(.19,.46,w+wave*.12);
  float glint=abs(normalize(v).x+.16);
  col+=vec3(1.,.7,.49)*exp(-glint*16.)*smoothstep(.22,.48,w+wave*.16)*.81;
@@ -197,6 +230,7 @@ void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}
     `
 varying vec2 st;
 uniform sampler2D picture;
+uniform float blink;
 uniform vec2 resolution;
 void main(){
  vec3 c=texture2D(picture,st).rgb;
@@ -206,7 +240,7 @@ void main(){
  vec2 corner=st*2.-1.;
  c*=1.-.17*dot(corner,corner)-.48*pow(1.-st.y,6.);
  c+=(n(st*resolution+time*5.)-.5)*.026;
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(mix(c,vec3(1.,.90,.75),blink),1.);
 }`,
   ),
 )
@@ -232,6 +266,20 @@ let last = 0,
   slow = 0
 export function render(t) {
   uniforms.time.value = t
+  // Only the Kun swims below the surface. Distort that layer with
+  // the same wave field that bends the reflection above it.
+  const sea = uniforms.sea.value
+  if (sea >= 0 && sea < 8) {
+    submerged.setSize(waterView.width, waterView.height)
+    camera.layers.set(1)
+    uniforms.below.value = 1
+    renderer.setClearAlpha(0)
+    renderer.setRenderTarget(submerged)
+    renderer.render(scene, camera)
+    renderer.setClearAlpha(1)
+    uniforms.below.value = 0
+    camera.layers.set(0)
+  }
   mirror.copy(camera)
   mirror.position.y *= -1
   mirror.rotation.x *= -1

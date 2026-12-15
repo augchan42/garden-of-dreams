@@ -17,8 +17,18 @@ Open `dist/Garden of Dreams.html` in a WebGL 2 browser. To build it from source,
 | M | Toggle audio, including while reading |
 | Tap or sweep across the chimes, or press 1–9 | Play a phrase at the bamboo grove |
 | E or Escape at the chimes | Resume the walk |
+| Sail in a gourd | Follow the boardwalk to the boat and cross the pond |
+| WASD and drag while dreaming | Steer the butterfly. Look up or down as you fly to change height |
+| Tap a hollow or press 1–3 | Play a note on the island |
+| Sail back or G on the island | Return to the same place on the boardwalk |
 
 On touchscreens, move with the left thumb and look with the right. Sound starts on the first gesture. You can look around during a guided walk or take over by walking manually. Reload to reset the encounters.
+
+## The island
+
+Choose **Sail in a gourd** at the start, or board from the first straight stretch of the western walk just after the butterflies. The island is optional. A guided walk resumes after you sail back. If you boarded on foot, you keep manual control.
+
+Rest under the tree. Let the butterfly circle the garden or steer it yourself. Choose **Wake under the tree** to come back. You can also walk straight to the perforated stone on the other side of the landing. Listen, then play all three openings in any order. Choose **Follow the wind**. The zither plays the three pitches in the order you first sounded them, an octave lower. When the bird spreads its wings the flute takes up your phrase. The seal in the book remembers the last version you heard.
 
 ## Garden notes
 
@@ -33,6 +43,12 @@ Look for the star beside an optional prompt, even during a guided walk. The book
 - [Chapter 1](https://zh.wikisource.org/zh-hant/紅樓夢/第001回) tells of Crimson Pearl’s debt of tears. After finding the butterflies, jade, kite and lock, return to the starting pavilion.
 - [Chapter 76](https://zh.wikisource.org/zh-hant/紅樓夢/第076回) gives Xiangyun and Daiyu’s Mid-Autumn couplet. Toss a pebble from the moon bridge to see the crane. This encounter is optional even for the Crimson Pearl ending.
 
+The island has its own pages in the book. These two sources supply the stories and the short Chinese passages.
+
+- [逍遙遊, Inner Chapter 1](https://zh.wikisource.org/zh-hant/莊子/逍遙遊) opens with Kun and Peng. Near the end Huizi puzzles over the uses of a great gourd and a crooked tree.
+- [齊物論, Inner Chapter 2](https://zh.wikisource.org/zh-hant/莊子/齊物論) opens with wind sounding through hollows and ends with Zhuang Zhou’s butterfly dream.
+
+The island, the instrument and its effect on the pond are inventions for this game.
 The encounters rearrange these events and use original English dialogue and condensed translations.
 </details>
 
@@ -53,8 +69,8 @@ VSCO recordings by Sam Gossner and Simon Dalzell, sample cutting by Elan Hickler
 
 ## Scope and verification
 
-The layout takes liberties with the novel. It covers one circuit and two side paths. Distant buildings are scenery. The visitor is a painted silhouette on a plane. The lighting uses baked vertex colors, and the water uses a second camera. On slower devices the renderer reduces resolution.
+The layout takes liberties with the novel. It covers one circuit, two side paths and an island. Distant buildings are scenery. The visitor is a painted silhouette on a plane. The lighting uses baked vertex colors. The water reflects a second camera. During the first part of Kun’s ascent a separate layer shows the swimming fish beneath the waves. On slower devices the renderer reduces resolution.
 
 The [Godot case study](../docs/godot-case-study.md) compares the first view and bridge approach and documents the archived project.
 
-Run `npm test` for path clearance, bridge height, blocking, camera rotation and audio scheduling. With Chrome installed, run `npm run listen` to render the score through the Web Audio mixer to `captures/garden.wav`, including six seconds after the repeat. Add `-- --cues` to audition the encounter themes in context. Run `npm run smoke` with Chrome installed for a deterministic walkthrough, pause and resume, return to manual control, chimes, six discoveries, music replay and viewport captures in `captures/`. This test advances the simulation independently of real time. It does not measure frame rate or test physical phone hardware.
+Run `npm test` for path clearance, bridge height, blocking, camera rotation and audio scheduling. With Chrome installed, run `npm run listen` to render the score through the Web Audio mixer to `captures/garden.wav`, including six seconds after the repeat. Add `-- --cues` to hear the walking route’s themes. Run `npm run listen -- --island` for the 96-second island mix in `captures/island.wav`. Run `npm run smoke` with Chrome installed for a deterministic walkthrough, pause and resume, return to manual control, chimes, six original discoveries, five island entries, music replay and viewport captures in `captures/`. Add `-- --portrait` to check the takeoff and opening screen in portrait. This test advances the simulation independently of real time. It does not measure frame rate or test physical phone hardware.

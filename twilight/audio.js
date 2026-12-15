@@ -1,3 +1,4 @@
+import { northernTheme } from './score.js'
 import { ensemble, loadNotes } from './ensemble.js'
 
 const button = document.querySelector('#sound')
@@ -129,9 +130,25 @@ export function strike(index) {
   }, 1100)
 }
 
+export function hush() {
+  music?.hush()
+}
+
+export function blow(i) {
+  if (!enabled || document.hidden) return
+  music?.blow(i)
+  rustle(740 + 230 * i, 0.16, (i - 1) * 0.44, ctx.currentTime, 0.92)
+}
+
+let lastFlight
+export function playFlight(order) {
+  lastFlight = northernTheme(order)
+  if (enabled && !document.hidden) music?.cue('peng', lastFlight)
+}
+
 export function replay(name) {
   if (!enabled) sound(true)
-  music?.cue(name)
+  music?.cue(name, name === 'peng' ? lastFlight : undefined)
 }
 
 export function cue(name) {

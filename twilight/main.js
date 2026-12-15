@@ -9,11 +9,13 @@ import { foot, sound } from './audio.js'
 import { dream, interact } from './dream.js'
 import { playing, ring, sweep, lift } from './chimes.js'
 import { occupied, reading } from './secrets.js'
+import { voyage } from './voyage.js'
 
 architecture()
 garden()
 finish(view)
 const update = dream()
+const trip = voyage()
 const canvas = document.querySelector('canvas')
 const stick = document.querySelector('#stick')
 const tour = document.querySelector('#tour')
@@ -30,6 +32,7 @@ let look,
   joyX = 0,
   joyZ = 0,
   following = false,
+  autoSail = false,
   index = 0,
   pause = 0
 let clock = 0,
@@ -44,10 +47,17 @@ function begin() {
 function guide(on) {
   if (following && !on) pausedAt = [x, z]
   following = on
-  tour.textContent = on ? 'Pause walk　Ⅱ' : index ? 'Resume walk　→' : 'Follow the path　→'
+  tour.textContent = on
+    ? autoSail
+      ? 'To the gourd　Ⅱ'
+      : 'Pause walk　Ⅱ'
+    : index
+      ? 'Resume walk　→'
+      : 'Follow the path　→'
 }
 function toggle() {
   begin()
+  if (trip.away) return trip.sailBack()
   if (!following && (!pausedAt || Math.hypot(x - pausedAt[0], z - pausedAt[1]) > 0.08)) {
     // Enter the circuit at the closest point, including on the return leg.
     let best = Infinity
@@ -78,6 +88,16 @@ function toggle() {
   tour.blur()
 }
 tour.onclick = toggle
+document.querySelector('#sail').onclick = () => {
+  begin()
+  autoSail = true
+  guide(true)
+}
+function use() {
+  begin()
+  if (!trip.act()) interact()
+}
+document.querySelector('#action').onclick = use
 const movement = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
@@ -99,19 +119,24 @@ addEventListener('keydown', (e) => {
     toggle()
     return
   }
+  if (trip.listening && /^Digit[1-3]$/.test(e.code)) return trip.play(Number(e.code.at(-1)) - 1)
   if (e.code === 'Escape') {
+    if (trip.listening) return trip.act(true)
+    if (trip.away) return trip.sailBack()
     guide(false)
     return
   }
   if (e.code === 'KeyE') {
-    begin()
-    interact()
+    use()
     return
   }
   if (movement.includes(e.code)) {
     e.preventDefault()
     begin()
-    guide(false)
+    if (!trip.away) {
+      autoSail = false
+      guide(false)
+    }
   }
   keys.add(e.code)
 })
@@ -126,9 +151,13 @@ canvas.onpointerdown = (e) => {
   begin()
   canvas.setPointerCapture(e.pointerId)
   if (playing) return sweep(e)
+  if (trip.listening) return trip.tap(e)
   const state = { id: e.pointerId, x: e.clientX, z: e.clientY }
   if (e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.44) {
-    guide(false)
+    if (!trip.away) {
+      autoSail = false
+      guide(false)
+    }
     move = state
     stick.hidden = false
     stick.style.left = move.x - 47 + 'px'
@@ -143,8 +172,13 @@ canvas.onpointermove = (e) => {
   }
   if (e.pointerId === look?.id) {
     const rate = e.pointerType === 'mouse' ? 0.004 : 0.006
-    yaw -= (e.clientX - look.x) * rate
-    pitch = clamp(-1.23, pitch - (e.clientY - look.z) * rate, 1.27)
+    const du = (look.x - e.clientX) * rate,
+      dv = (look.z - e.clientY) * rate
+    if (trip.away) trip.look(du, dv)
+    else {
+      yaw += du
+      pitch = clamp(-1.23, pitch + dv, 1.27)
+    }
     look.x = e.clientX
     look.z = e.clientY
   }
@@ -215,12 +249,16 @@ function follow(dt) {
   z = nz
 }
 const pressed = (k) => Number(keys.has(k))
-function walk(dt) {
-  yaw += dt * 1.89 * (pressed('ArrowLeft') - pressed('ArrowRight'))
+function input() {
+  const spin = pressed('ArrowLeft') - pressed('ArrowRight')
   const sx = pressed('KeyD') - pressed('KeyA') + joyX
   const sz = pressed('KeyS') - pressed('KeyW') + pressed('ArrowDown') - pressed('ArrowUp') + joyZ
-  const speed =
-    (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 4.85 : 2.46) / Math.max(1, Math.hypot(sx, sz))
+  const fast = keys.has('ShiftLeft') || keys.has('ShiftRight')
+  return { spin, sx, sz, fast }
+}
+function walk(dt, { spin, sx, sz, fast }) {
+  yaw += dt * 1.89 * spin
+  const speed = (fast ? 4.85 : 2.46) / Math.max(1, Math.hypot(sx, sz))
   dx += ((Math.cos(yaw) * sx + Math.sin(yaw) * sz) * speed - dx) * blend(dt, 10)
   dz += ((-Math.sin(yaw) * sx + Math.cos(yaw) * sz) * speed - dz) * blend(dt, 10)
   ;[x, z] = step(x, z, dx * dt, dz * dt)
@@ -234,9 +272,10 @@ export function advance(dt) {
   clock += dt
   const a = x,
     b = z
-  if (!occupied() && !playing) {
+  const controls = input()
+  if (!occupied() && !playing && !trip.away) {
     if (following) follow(dt)
-    else walk(dt)
+    else walk(dt, controls)
   }
   const length = Math.hypot(a - x, b - z)
   const last = stride
@@ -252,7 +291,12 @@ export function advance(dt) {
     Math.cos(stride) * 0.005 * bob,
     'YXZ',
   )
-  update(clock, following)
+  if (!trip.away) update(clock, following)
+  trip.update(dt, clock, controls, autoSail)
+  if (trip.away) {
+    autoSail = false
+    dx = dz = 0
+  }
   return { x, z, index, clock, pause, following }
 }
 function tick(now) {

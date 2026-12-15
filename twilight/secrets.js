@@ -73,19 +73,62 @@ const memories = {
     line: 'You watered me with dew.\nI have only tears to give you.',
   },
 }
+const wanderings = {
+  gourd: {
+    mark: '瓠',
+    chapter: 1,
+    title: 'The great gourd',
+    hint: 'A gourd floats beside the first boardwalk, just past the butterflies.',
+    note: 'Huizi grew a gourd so big he could hardly lift it full of water. Cut in two, it made a hopeless ladle. He broke it. Zhuangzi asked why he hadn’t taken it out on the rivers and lakes.',
+  },
+  shade: {
+    mark: '樗',
+    chapter: 1,
+    title: 'The crooked tree',
+    hint: 'On the far bank, stand beneath the golden leaves.',
+    note: 'Huizi’s tree has a knotted trunk and twisted limbs. A carpenter walks straight past. Zhuangzi imagines a place where you could wander beside it and sleep in its shade. Who would ever cut it down?',
+  },
+  dreaming: {
+    mark: '夢',
+    chapter: 2,
+    title: 'The butterfly’s dream',
+    hint: 'Rest among the roots and look down at the garden in your sleep.',
+    note: 'As a butterfly, Zhuang Zhou knew nothing of Zhou. When he woke he was unmistakably Zhou. Had Zhou dreamt he was a butterfly, or was a butterfly dreaming it was Zhou?',
+  },
+  peng: {
+    mark: '鵬',
+    chapter: 1,
+    title: 'Kun and Peng',
+    hint: 'Sound each hollow once, in any order. Follow the wind to the pond.',
+    note: 'Kun changes into Peng, a bird with wings like clouds. It takes a great depth of wind to lift them. The zither and flute repeat the notes you played in the stone.',
+  },
+  wind: {
+    mark: '竅',
+    chapter: 2,
+    title: 'The piping of the earth',
+    hint: 'Listen at the three openings in the stone. Try each one.',
+    note: 'Ziyou asks about the piping of the earth. His teacher describes wind in the hollows of the mountains and the holes of great trees. A single gust makes ten thousand different sounds.',
+  },
+}
 const discovered = new Set()
 const book = document.querySelector('#book')
 const pages = document.querySelector('#pages')
 const entries = document.querySelector('#entries')
+const islandNotes = document.querySelector('#island-notes')
 const close = document.querySelector('#close-book')
 let active = null,
   nearby = null
 // The crane is a side story. Keep the original ending available without it.
 const ready = () => ['wings', 'jade', 'kite', 'gold'].every((id) => discovered.has(id))
 
-function writeBook() {
-  entries.replaceChildren()
-  for (const [key, m] of Object.entries(memories)) {
+export function remember(key) {
+  if (discovered.has(key)) return
+  discovered.add(key)
+  book.classList.add('new')
+}
+function writeBook(container, collection) {
+  container.replaceChildren()
+  for (const [key, m] of Object.entries(collection)) {
     if (key === 'tears' && !ready()) continue
     const row = document.createElement('section')
     const found = discovered.has(key)
@@ -109,15 +152,18 @@ function writeBook() {
     detail.textContent = found ? m.note : m.hint
     text.append(detail)
     row.append(seal, text)
-    entries.append(row)
+    container.append(row)
   }
 }
 book.onclick = () => {
-  writeBook()
+  writeBook(entries, memories)
+  writeBook(islandNotes, wanderings)
   book.classList.remove('new')
   document.querySelector('#replay-hint').hidden = !discovered.size
   pages.showModal()
-  pages.scrollTop = 0
+  pages.scrollTop = document.body.classList.contains('island')
+    ? document.querySelector('#wander-title').offsetTop - 22
+    : 0
 }
 close.onclick = () => pages.close()
 export const reading = () => pages.open
@@ -128,8 +174,7 @@ export function occupied() {
 export function discover(t) {
   if (!nearby || active) return false
   const key = nearby
-  discovered.add(key)
-  book.classList.add('new')
+  remember(key)
   const pair = (key === 'jade' || key === 'gold') && discovered.has('jade') && discovered.has('gold')
   cue(pair ? 'pair' : key)
   active = {
