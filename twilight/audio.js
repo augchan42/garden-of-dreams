@@ -8,7 +8,22 @@ export let enabled = false
 let place = 'garden'
 const arrangements = {}
 
+// A speaker may be selected while the sample bank is still decoding.
+let pendingLine
+export function speak(id, words) {
+  if (!enabled || document.hidden) return
+  if (music) music.voices.speak(id, words)
+  else pendingLine = { id, words }
+}
+export function quietSpeech() {
+  pendingLine = undefined
+  music?.voices.stop()
+}
+export function speaking(id) {
+  return music?.voices.opening(id) ?? 0
+}
 export function changeMusic(room) {
+  quietSpeech()
   quietChimes()
   place = room
   teaSound(null)
@@ -77,6 +92,10 @@ function start() {
     .then((notes) => {
       music = ensemble(ctx, master, notes)
       if (place !== 'garden') music.changeScore(place)
+      if (pendingLine) {
+        speak(pendingLine.id, pendingLine.words)
+        pendingLine = undefined
+      }
       pump()
     })
     .catch((error) => console.warn('Music unavailable', error))
@@ -91,6 +110,7 @@ function sync() {
   clearTimeout(suspendTimer)
   clearInterval(timer)
   const audible = enabled && !document.hidden
+  if (!audible) quietSpeech()
   master.gain.cancelScheduledValues(ctx.currentTime)
   master.gain.setTargetAtTime(audible ? 1 : 0, ctx.currentTime, audible ? 0.045 : 0.012)
   if (audible) {

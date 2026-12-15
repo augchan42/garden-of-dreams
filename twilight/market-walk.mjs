@@ -18,7 +18,9 @@ export async function marketWalk(page, shot, portrait = false) {
   await check('street', 1.52, 'lane')
   await key('e')
   await check('moon', 3.56, 'offer')
+  assert.equal(await page.evaluate(() => window.lines.length), 1)
   await key('b')
+  await page.waitForFunction(() => window.lines[0].ended, null, { polling: 50, timeout: 1000 })
   assert.equal(await page.locator('#market-notes .read').count(), 0)
   const paused = (await step(0.3)).clock
   assert.equal((await step(1.2)).clock, paused)
@@ -27,6 +29,7 @@ export async function marketWalk(page, shot, portrait = false) {
   await check('moon-reply', 1.022, 'reply')
   await click('second')
   await check('bath', 2.67, 'offer')
+  assert.equal(await page.evaluate(() => window.lines.length), 2, 'Bath narration stays silent')
   assert.match(await page.locator('#words').textContent(), /capybara/)
   await click('first')
   await check('tangerine', 1.94, 'soak')
@@ -42,11 +45,13 @@ export async function marketWalk(page, shot, portrait = false) {
   await key('e')
   await check('shadows', 4.7, 'play')
   await check('solo', 6.188, 'play')
+  assert.equal(await page.evaluate(() => window.lines.length), 6, 'Three questions, three answers')
   await check('after', 9.77, 'after')
   await click('action')
   await check('overhead', 2.9, 'rise')
   await check('terrace', 2.477, 'rise')
   await check('tea', 3.06, 'tea')
+  assert.equal(await page.evaluate(() => window.lines.length), 8, 'Musician and tea keeper')
   await click('action')
   await check('two-cups', 1.377, 'drink')
   await check('release', 8.04, 'sky')
@@ -125,6 +130,18 @@ export async function marketGate(page, shot) {
   await page.keyboard.press('e')
   const away = await page.evaluate(() => window.sim(3.98))
   assert.equal(away.market, 'offer')
+  // Reply immediately, then mute before the merchant finishes. The reply
+  // must replace the question and must not resume after unmuting.
+  await page.keyboard.press('1')
+  assert.equal(await page.evaluate(() => window.lines.length), 2)
+  await page.keyboard.press('m')
+  await page.waitForFunction(() => window.lines.every((line) => line.ended), null, {
+    polling: 50,
+    timeout: 1000,
+  })
+  await page.keyboard.press('m')
+  await page.evaluate(() => window.sim(0.2))
+  assert.equal(await page.evaluate(() => window.lines.length), 2)
   for (const k of ['x', 'z', 'index', 'pause', 'following']) assert.equal(away[k], before[k])
   await page.keyboard.press('g')
   const back = await shot('fox-bamboo-return', 0.033)

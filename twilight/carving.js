@@ -12,6 +12,20 @@ export function group(parent, x = 0, y = 0, z = 0, yaw = 0) {
   return node
 }
 
+// Keep the smile drawn on the muzzle when silent. The tongue and inner lip
+// move down from its centre with the same envelope as the speaker's mute.
+export function talkingMouth(parent, paint, y, z, size = 1) {
+  paint.oval([0, -0.024, 0], [0.053, 0.042, 0.009], 0x40162a, 0, 2, 14)
+  paint.oval([0, -0.047, 0.006], [0.034, 0.015, 0.005], 0xef7972, 0, 2, 12)
+  const lips = paint.mesh(parent)
+  lips.position.set(0, y, z)
+  lips.visible = false
+  return (amount) => {
+    lips.visible = amount > 0.04
+    if (lips.visible) lips.scale.set(size * (0.83 + 0.17 * amount), size * amount, size)
+  }
+}
+
 // One indexed mesh per moving part. Shared rings give the carved shapes
 // smooth normals. A separate set of vertices at each box edge keeps it sharp.
 export class Carving {

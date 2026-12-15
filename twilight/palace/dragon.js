@@ -234,7 +234,7 @@ export function dragon(scene) {
     basis = new T.Matrix4()
   const target = new T.Quaternion()
   const model = new T.Object3D()
-  return (t, play = -1, ride = -1) => {
+  return (t, play = -1, ride = -1, voice = 0) => {
     root.visible = play >= 8.2 || ride >= 0
     if (!root.visible) return
     const dist = position(play, ride)
@@ -312,6 +312,6 @@ export function dragon(scene) {
       }
     }
     positions.needsUpdate = normals.needsUpdate = thorns.instanceMatrix.needsUpdate = true
-    face.animate(t, play > 22.6 && play < 26 && ride < 0)
+    face.animate(t, voice)
   }
 }

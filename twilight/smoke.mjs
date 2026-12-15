@@ -23,6 +23,18 @@ try {
     // Only observe the real browser audio graph. Don't fake the audio clock.
     const start = AudioBufferSourceNode.prototype.start
     window.attacks = []
+    // One custom oscillator speaks a complete line. Listen for its end
+    // without replacing the game's cleanup handler or changing the clock.
+    const startTone = OscillatorNode.prototype.start
+    window.lines = []
+    OscillatorNode.prototype.start = function (...args) {
+      if (this.type === 'custom') {
+        const line = { ended: false }
+        window.lines.push(line)
+        this.addEventListener('ended', () => (line.ended = true), { once: true })
+      }
+      return startTone.apply(this, args)
+    }
     AudioBufferSourceNode.prototype.start = function (when, offset, ...args) {
       if (this.buffer?.duration > 80) {
         window.audio = this.context

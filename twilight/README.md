@@ -72,6 +72,12 @@ The island, the instrument and its effect on the pond are inventions for this ga
 The encounters rearrange these events and use original English dialogue and condensed translations.
 </details>
 
+## Dialogue
+
+The characters speak in short, wordless brass sounds. Questions rise in pitch. The same timing moves each speaker’s mouth. The text gives the words. Choosing an answer, walking away or opening the book ends the line. M mutes the voices and score together.
+
+[Speech synthesis](speech.js) runs in the browser and uses no recordings or network service. Run `npm run listen -- --voices` to hear all nine voices in `captures/voices.wav`. [Voice tests](speech.test.js) check pitch, pauses and mouth movement.
+
 ## Music
 
 *A crane over the pond* is an original 48-bar score in 4/4 at 80 bpm. The zither and flute trade phrases over harp, cello and violin. Discoveries briefly lower the melody while their own themes play. Each browser schedules music locally on its audio clock. The music continues while reading and pauses in a hidden tab.

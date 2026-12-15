@@ -1,4 +1,5 @@
 import { courtDuration, courtScore, palaceCalls, palette } from './palace/score.js'
+import { dialogue } from './speech.js'
 import { percussion } from './palace/sound.js'
 import { marketCalls, marketDuration, marketScore } from './market/score.js'
 import samples from './instruments.mp3?inline'
@@ -109,6 +110,11 @@ export function ensemble(ctx, output, recording) {
     node.connect(reverb)
     return node
   }
+  // Speech gets a little room sound and the shared compressor. It must
+  // never replace a discovery, or turn down the melody like a music cue.
+  const voiceBus = bus(mix)
+  voiceBus.connect(bus(reverb, 0.213))
+  const voices = dialogue(ctx, voiceBus)
   let lead, backing, scheduleNotes
   // Model the resonances of a small hollow wood block. Pitch the lower
   // block down for the pulse and leave room for the plucked melody.
@@ -297,5 +303,5 @@ export function ensemble(ctx, output, recording) {
     cue('answer', [['flute', 0.47, notes]])
   }
   const blow = (i) => cue('reed', [breath(i)])
-  return { schedule, changeScore, strikePalace, cue, hush, chime, answer, blow }
+  return { voices, schedule, changeScore, strikePalace, cue, hush, chime, answer, blow }
 }

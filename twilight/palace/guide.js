@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { group, halos, shadow, tau } from '../carving.js'
+import { group, halos, shadow, tau, talkingMouth } from '../carving.js'
 import { Jade } from './depths.js'
 import { tint } from '../paint.js'
 const { sin, cos, PI } = Math
@@ -114,6 +114,7 @@ function jelly(parent, c, hero = false) {
     )
   }
   p.mesh(cap)
+  const mouth = hero ? talkingMouth(cap, new Jade(), 0.122, 0.54, 0.852) : null
   const tails = new Jade()
   for (let i = 0; i < 11; i++) {
     const a = (i * tau) / 11
@@ -128,7 +129,8 @@ function jelly(parent, c, hero = false) {
   }
   const fringe = tails.mesh(root)
   halos(root, [[0, 0.148, 0, 2.09, hero ? 0x7a3720 : 0x641635]])
-  function pump(t) {
+  function pump(t, voice = 0) {
+    mouth?.(voice)
     const u = 0.5 + 0.5 * sin(3.76 * t)
     cap.scale.set(0.859 + 0.141 * u, 1.123 - 0.152 * u, 0.859 + 0.141 * u)
     fringe.scale.y = 1.11 - 0.215 * u
@@ -216,7 +218,7 @@ export function lanterns(scene, rand) {
       lanterns.push({ model, x, z, h, a, scale })
     }
   }
-  return (t, { open = 0, guide, focus }) => {
+  return (t, { open = 0, guide, focus, speaking }) => {
     lid.rotation.x = -0.166 - 1.048 * open + 0.029 * sin(1.7 * t) * (1 - open)
     const g = hero.root
     g.visible = open > 0.1
@@ -234,7 +236,7 @@ export function lanterns(scene, rand) {
         g.rotation.y = focus ?? 0
       }
       g.rotation.z = 0.101 * sin(1.12 * t)
-      hero.pump(t)
+      hero.pump(t, speaking('jelly'))
     }
     for (const { model, x, z, h, a, scale } of lanterns) {
       const u = 0.5 + 0.5 * sin(2.96 * t + a * 7)

@@ -100,18 +100,22 @@ export function street() {
   const people = passers(scene)
   const lift = releaseLights(scene, rand)
   const wish = wishes(scene, rand)
-  function animate(t, choices, { focus, song, tea, pace, land, bubbles, atTea }) {
+  function animate(t, choices, { focus, song, tea, pace, land, bubbles, atTea, speaking }) {
     for (const { seller, stall } of shops) {
-      const yaw = T.MathUtils.clamp((camera.position.z - stall.z) * stall.side * 0.17, -0.523, 0.523)
-      seller.animate(t, yaw, focus === stall ? 1 : 0)
+      const yaw = T.MathUtils.clamp(
+        (camera.position.z - stall.z) * stall.side * 0.17,
+        -0.523,
+        0.523,
+      )
+      seller.animate(t, yaw, focus === stall ? 1 : 0, speaking(stall.key))
     }
     for (const [i, root] of lights.entries()) root.rotation.x = 0.047 * Math.sin(t * 0.974 + i)
     for (const step of people) step(t, focus)
     crescent.value = Number(choices.moon === 0)
     soak(t, bubbles)
     apprentice.animate(t)
-    actor(t, song)
-    pour(t, tea)
+    actor(t, song, speaking('shadows'))
+    pour(t, tea, speaking('skyTea'))
     lift(tea)
     wish(tea, choices, atTea)
     lamp.update(t, choices, pace, land)

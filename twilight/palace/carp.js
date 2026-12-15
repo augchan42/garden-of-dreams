@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { tau, group } from '../carving.js'
+import { tau, group, talkingMouth } from '../carving.js'
 import { Jade, silk } from './depths.js'
 import { material } from '../render.js'
 import { tint } from '../paint.js'
@@ -198,6 +198,7 @@ export function carp(scene, rand) {
   const pair = [brocade(scene, 1), brocade(scene, 2)]
   const giants = [...pair, guest.clone(), pair[0].clone(), pair[1].clone(), guest.clone()]
   giants.slice(2).forEach((g) => scene.add(g))
+  const mouth = talkingMouth(guest, new Jade(), -0.113, 0.967, 1.79)
   const food = group(scene)
   const cake = new Jade()
   cake.oval([0, 0, 0], [0.137, 0.081, 0.132], 0xffd887, 0, 1)
@@ -211,7 +212,8 @@ export function carp(scene, rand) {
       8,
     )
   cake.mesh(food)
-  return (t, age = -1, summoned = -1) => {
+  return (t, age = -1, summoned = -1, voice = 0) => {
+    mouth(voice)
     const retreat = smoothstep(summoned, 2, 11)
     for (const [i, model] of giants.entries()) {
       const a = t * (0.16 - i * 0.009) - 1.33 + i * 2.4
@@ -239,6 +241,7 @@ export function carp(scene, rand) {
       'YXZ',
     )
     guest.scale.setScalar(1.195)
+    guest.rotation.x -= voice * 0.053
     food.visible = age >= 0 && age < 2.29
     if (food.visible) {
       food.position.set(

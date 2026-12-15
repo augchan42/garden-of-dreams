@@ -1,7 +1,16 @@
 import * as T from 'three'
 import { camera, setVenue, uniforms } from '../render.js'
 import { aim, turn } from '../tour.js'
-import { teaSound, changeMusic, tradeMusic, cue, foot } from '../audio.js'
+import {
+  teaSound,
+  changeMusic,
+  tradeMusic,
+  cue,
+  foot,
+  speak,
+  quietSpeech,
+  speaking,
+} from '../audio.js'
 import { remember } from '../secrets.js'
 import { street } from './street.js'
 import { stage, bathStop, counterX, nextStop, stops, teaHeight, teaZ } from './trades.js'
@@ -99,17 +108,21 @@ export function visit(choices) {
   const lampPoint = new T.Vector3()
   const projected = new T.Vector3()
   const change = (next) => {
+    quietSpeech()
     mode = next
     age = 0
     dialogue.hidden = true
     action.hidden = true
     verse.style.opacity = 0
   }
-  function prompt(label = '', line = '') {
+  function prompt(label = '', line = '', voice) {
     const button = label + (coarse.matches ? '' : '　 E')
     action.hidden = !label
     if (label && action.textContent !== button) action.textContent = button
-    if (verse.textContent !== line) verse.textContent = line
+    if (verse.textContent !== line) {
+      verse.textContent = line
+      if (voice) speak(voice, line)
+    }
     verse.style.opacity = line ? 1 : 0
   }
   function say(speaker, text, first, second) {
@@ -118,6 +131,7 @@ export function visit(choices) {
     offerButtons[0].textContent = first
     offerButtons[1].textContent = second
     dialogue.hidden = false
+    if (focus !== bathStop) speak(focus.key, text)
   }
   function enter() {
     if (mode !== 'home') return
@@ -363,6 +377,7 @@ export function visit(choices) {
         choices.memory === 0
           ? '“Hear the rain? Your little friend came in to dry off.”'
           : '“The kettle sang. Look who came running.”',
+        'skyTea',
       )
       return
     }
@@ -437,7 +452,8 @@ export function visit(choices) {
         'Three bubbles. Neither capybara stirs.',
       )
     } else if (mode === 'play') performance()
-    else if (mode === 'after') prompt('Ride to the teahouse', '“Your lantern knows the way up.”')
+    else if (mode === 'after')
+      prompt('Ride to the teahouse', '“Your lantern knows the way up.”', 'shadows')
     else if (mode === 'rise' || mode === 'descend') flight(mode === 'rise')
     else if (mode === 'tea' || mode === 'drink') tea()
     else if (mode === 'sky') {
@@ -454,6 +470,7 @@ export function visit(choices) {
     const poured = mode === 'drink' ? age : mode === 'sky' ? arrived + age : -1
     venue.animate(elapsed, choices, {
       focus,
+      speaking,
       pace,
       land: mode === 'lane',
       song: mode === 'play' ? age : -1,
