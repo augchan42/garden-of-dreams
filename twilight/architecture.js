@@ -328,9 +328,13 @@ export function architecture() {
   for (let j = -4; j <= 4; j++) {
     const x = 19 + j * 0.32,
       h = between(2.39, 3.35)
-    rod([x, 3.9, -11.6], [x, h, -11.6], 0.012, gilt)
-    rod([x, h, -11.6], [x, h + 0.45, -11.6], 0.067, gilt, 8)
-    box(x, h - 0.26, -11.6, 0.097, 0.44, 0.015, j % 2 ? red : 0xe7b887, 2)
+    // Even material IDs retain the baked light on each playable tube.
+    const kind = 4 + 2 * (j + 4)
+    rod([x, 3.9, -11.6], [x, h, -11.6], 0.009, gilt, 6, 0.009, kind)
+    rod([x, h, -11.6], [x, h + 0.45, -11.6], 0.067, gilt, 8, 0.067, kind)
+    for (const y of [h + 0.04, h + 0.38])
+      rod([x, y, -11.6], [x, y + 0.015, -11.6], 0.07, black, 8, 0.07, kind)
+    box(x, h - 0.26, -11.6, 0.097, 0.44, 0.015, j % 2 ? red : 0xe7b887, kind)
   }
   lamp(20.68, -11.42)
   box(15.3, 1.36, 8, 1.1, 0.11, 2.21, black)

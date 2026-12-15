@@ -24,6 +24,8 @@ export const uniforms = {
   time: { value: 0 },
   reflected: { value: 0 },
   dream: { value: 0 },
+  splash: { value: -1 },
+  strikes: { value: new Float32Array(9).fill(-10) },
   grain: { value: noise },
   reflection: { value: waterView.texture },
   resolution: { value: new T.Vector2() },
@@ -98,10 +100,19 @@ export const solid = material(
   `
 attribute vec3 ink;
 attribute float kind;
+uniform float strikes[9];
 varying vec3 p, c;
 varying float k;
 void main(){
  p=position; c=ink; k=kind;
+ if(kind>=4.){
+  int index=int((kind-4.)*.5);
+  float age=max(0.,time-strikes[index]);
+  float swing=.015*sin(time*1.7+p.x*5.)+.13*exp(-2.5*age)*sin(age*13.);
+  p.x+=swing*(3.9-p.y);
+  c+=vec3(1.,.62,.24)*exp(-age*3.8);
+  k=0.;
+ }
  if(kind>1.5&&kind<2.5){
   p.x+=sin(time*1.38+p.z+.43*p.y)*.11;
   p.z+=sin(time+.72*p.x+.34*p.y)*.064;
@@ -141,6 +152,7 @@ void main(){
 varying vec3 p;
 uniform vec2 resolution;
 uniform sampler2D reflection;
+uniform float splash;
 void main(){
  vec2 uv=gl_FragCoord.xy/resolution;
  vec3 v=cameraPosition-p;
@@ -150,11 +162,19 @@ void main(){
  float ripple=n(a*2.7+vec2(-time*.5,time))-.5;
  float wave=sin(a.y*2.2+a.x*.67+time*1.9+w*6.);
  float slope=(w*.085+ripple*.026+wave*.005)*min(1.,13./dist);
+ float ring=0.;
+ if(splash>=0.){
+   float d=length(p.xz-vec2(1.65,1.45));
+   float front=d-splash*1.72;
+   ring=sin(front*17.)*exp(-abs(front)*3.1)*smoothstep(0.,.15,splash)*(1.-smoothstep(.6,2.65,splash));
+   slope+=ring*.09;
+ }
  vec2 lookup=vec2(uv.x+w*.009,1.-uv.y+slope);
  vec3 reflectedLight=texture2D(reflection,lookup).rgb;
  float angle=normalize(v).y;
  vec3 body=mix(vec3(.028,.105,.16),vec3(.08,.29,.32),.45+w);
  vec3 col=mix(body,reflectedLight*vec3(.83,.91,.99),.92-.64*angle);
+ col+=vec3(.49,.55,.65)*max(0.,ring);
  col+=vec3(.09,.195,.205)*smoothstep(.19,.46,w+wave*.12);
  float glint=abs(normalize(v).x+.16);
  col+=vec3(1.,.7,.49)*exp(-glint*16.)*smoothstep(.22,.48,w+wave*.16)*.81;

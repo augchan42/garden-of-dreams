@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { camera, uniforms } from './render.js'
 import { butterfly, charm, pearl } from './relics.js'
-import { pluck } from './audio.js'
+import { cue, replay } from './audio.js'
+import { crane } from './crane.js'
 
 // Each object has a visible position and a nearby stretch of path where the player can examine it.
 const memories = {
@@ -26,6 +27,17 @@ const memories = {
     title: 'Baoyu’s jade',
     note: 'Baoyu was born with a piece of jade in his mouth. When Baochai reads its inscription aloud, her maid recognises the rhythm of a second inscription.',
     line: '莫失莫忘，仙壽恆昌\nNever lose me. Never forget me.',
+  },
+  crane: {
+    place: [1.5, 3.1, -6],
+    radius: 1.95,
+    prompt: 'Toss a pebble into the pond',
+    mark: '鶴',
+    chapter: 76,
+    hint: 'From the top of the moon bridge, look for a shadow in the water.',
+    title: 'A crane at Mid-Autumn',
+    note: 'Daiyu thinks she sees a ghost. Xiangyun throws a pebble into the pond. A white crane flies up, giving Xiangyun the next line of their poem. Daiyu answers it.',
+    line: '寒塘渡鶴影\nA crane’s shadow crosses the cold pond.',
   },
   kite: {
     place: [14.96, 3.06, -7.84],
@@ -68,7 +80,8 @@ const entries = document.querySelector('#entries')
 const close = document.querySelector('#close-book')
 let active = null,
   nearby = null
-const ready = () => discovered.size >= 4
+// The crane is a side story. Keep the original ending available without it.
+const ready = () => ['wings', 'jade', 'kite', 'gold'].every((id) => discovered.has(id))
 
 function writeBook() {
   entries.replaceChildren()
@@ -77,8 +90,14 @@ function writeBook() {
     const row = document.createElement('section')
     const found = discovered.has(key)
     row.classList.toggle('read', found)
-    const seal = document.createElement('span')
-    seal.lang = 'zh-Hant'
+    const seal = document.createElement(found ? 'button' : 'span')
+    seal.className = 'stamp'
+    if (found) {
+      const label = 'Play music for ' + m.title
+      seal.setAttribute('aria-label', label)
+      seal.title = label
+      seal.onclick = () => replay(key)
+    }
     seal.textContent = found ? m.mark : '·'
     const text = document.createElement('div')
     if (found) {
@@ -96,6 +115,7 @@ function writeBook() {
 book.onclick = () => {
   writeBook()
   book.classList.remove('new')
+  document.querySelector('#replay-hint').hidden = !discovered.size
   pages.showModal()
   pages.scrollTop = 0
 }
@@ -111,16 +131,22 @@ export function discover(t) {
   discovered.add(key)
   book.classList.add('new')
   const pair = (key === 'jade' || key === 'gold') && discovered.has('jade') && discovered.has('gold')
-  const notes = pair ? [220, 329.63, 440, 659.25, 493.88] : [329.63, 493.88, 659.25]
-  notes.forEach((n, i) => pluck(n, i * 0.23, 0.15, i % 2 ? 0.5 : -0.5))
-  active = { key, pair, start: t, duration: key === 'tears' ? 8 : pair ? 6 : 4.9 }
+  cue(pair ? 'pair' : key)
+  active = {
+    key,
+    pair,
+    start: t,
+    duration: key === 'crane' ? 8.6 : key === 'tears' ? 8 : pair ? 6 : 4.9,
+  }
   nearby = null
   return true
 }
 
-const point = (x, y, z) => new T.Vector3(x, y, z).applyQuaternion(camera.quaternion).add(camera.position)
+const point = (x, y, z) =>
+  new T.Vector3(x, y, z).applyQuaternion(camera.quaternion).add(camera.position)
 const ease = (a, b, t) => T.MathUtils.smoothstep(t, a, b)
 export function secrets() {
+  const flight = crane()
   const insects = [butterfly(), butterfly()]
   const jade = charm(false),
     gold = charm(true),
@@ -136,6 +162,7 @@ export function secrets() {
       ? ease(0, 0.82, age) * (1 - ease(active.duration - 0.75, active.duration, age))
       : 0
     const pair = active?.pair
+    flight(key === 'crane' ? age : null)
     nearby = null
     for (const [id, m] of Object.entries(memories)) {
       if (
@@ -145,7 +172,7 @@ export function secrets() {
         Math.hypot(camera.position.x - m.place[0], camera.position.z - m.place[2]) < m.radius
       )
         nearby = id
-      if (id === 'wings') continue
+      if (id === 'wings' || id === 'crane') continue
       const obj = objects[id],
         focus = key === id || (pair && (id === 'jade' || id === 'gold'))
       obj.visible = focus || (!discovered.has(id) && (id !== 'tears' || ready()))
@@ -205,7 +232,11 @@ export function secrets() {
     })
     let line = key ? memories[key].line : ''
     if (pair && age > 2.8) line = '莫失莫忘　不離不棄\nNever forget. Never forsake.'
-    if (ready() && key && key !== 'tears' && age > active.duration - 1.95)
+    if (key === 'crane') {
+      if (age < 1.3) line = 'A shadow moves under the bridge.'
+      if (age > 4.7) line = '冷月葬花魂\nThe cold moon buries the soul of a flower.'
+    }
+    if (ready() && key && key !== 'tears' && key !== 'crane' && age > active.duration - 1.95)
       line = 'A crimson bud opens where you first arrived.'
     return { prompt: nearby ? memories[nearby].prompt : null, line }
   }

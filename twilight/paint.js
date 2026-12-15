@@ -44,7 +44,7 @@ function vertex(p, c, k) {
 export function face(a, b, c, d, color, k = 0) {
   if (kinds.length > 54000) flush()
   let ink = rgb(color)
-  if (k === 0 || k === 2) {
+  if (k % 2 === 0) {
     const [x, y, z] = unit(cross(sub(b, a), sub(c, a)))
     ink = scale(ink, 0.62 + 0.33 * Math.abs(y) + 0.18 * Math.abs(0.4 * x + 0.65 * y - 0.66 * z))
   }

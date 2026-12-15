@@ -1,10 +1,10 @@
 # Garden of Dreams · 大觀園
 
-**[Play Garden of Dreams at twilight](https://garden-of-dreams-twilight.vercel.app/)**
+**[Play Garden of Dreams at twilight](https://8bitoracle.com/garden-of-dreams-play/twilight-v1/index.html)**
 
-Walk through Grand View Garden from *Dream of the Red Chamber*. Choose **Follow the path** for a 95-second guided walk, or use **WASD** to move, drag to look around, and press **E** to interact. On a touchscreen, walk with your left thumb and look around with your right.
+Walk through Grand View Garden from *Dream of the Red Chamber*. Choose **Follow the path** for a 95-second guided walk, or use **WASD** to move, drag to look around, and press **E** to interact. On a touchscreen, walk with your left thumb and look around with your right. At the bamboo grove, play three notes on the chimes and wait for the flute.
 
-[![The path from the pavilion across the lotus pond](twilight/comparison/desktop.jpg)](https://garden-of-dreams-twilight.vercel.app/)
+[![The path from the pavilion across the lotus pond](twilight/comparison/desktop.jpg)](https://8bitoracle.com/garden-of-dreams-play/twilight-v1/index.html)
 
 ## Develop the Three.js garden
 
@@ -24,7 +24,7 @@ npm ci
 npm run dev
 ```
 
-Run `npm test` to check the paths, `npm run smoke` with Chrome installed to test the walk, and `npm run build` to create the web build and a standalone offline file at `dist/Garden of Dreams.html`. See the [controls and build notes](twilight/README.md) for details.
+Run `npm test` to check the paths and score, `npm run smoke` with Chrome installed to test the walk, and `npm run build` to create the web build and a standalone offline file at `dist/Garden of Dreams.html`. See the [controls and build notes](twilight/README.md) for details.
 
 ## Godot archive
 
