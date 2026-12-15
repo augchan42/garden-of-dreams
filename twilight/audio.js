@@ -1,105 +1,145 @@
+import { ensemble, loadNotes } from './ensemble.js'
+
 const button = document.querySelector('#sound')
-let ctx,
-  master,
-  echo,
-  enabled = false,
-  chosen = false
+let ctx, master, music, noise, water, timer, suspendTimer
+export let enabled = false
+
+function rustle(hz, gain, pan, at, length) {
+  const source = ctx.createBufferSource()
+  const filter = ctx.createBiquadFilter()
+  const volume = ctx.createGain()
+  const stereo = ctx.createStereoPanner()
+  source.buffer = noise
+  source.loop = true
+  filter.type = 'bandpass'
+  filter.frequency.value = hz
+  stereo.pan.value = pan
+  volume.gain.value = gain
+  source.connect(filter).connect(volume).connect(stereo).connect(master)
+  source.start(at, Math.random() * noise.duration)
+  if (length) {
+    volume.gain.setValueAtTime(0, at)
+    volume.gain.linearRampToValueAtTime(gain, at + 0.012)
+    volume.gain.exponentialRampToValueAtTime(0.0001, at + length)
+    source.stop(at + length)
+  }
+  return volume.gain
+}
+
 function start() {
   ctx = new AudioContext()
   master = ctx.createGain()
-  master.gain.value = 0.42
+  master.gain.value = 0
   master.connect(ctx.destination)
-  echo = ctx.createConvolver()
-  const impulse = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate)
-  for (let ch = 0; ch < 2; ch++) {
-    const data = impulse.getChannelData(ch)
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() - 0.5) * (1 - i / data.length) ** 4
-  }
-  echo.buffer = impulse
-  echo.connect(master)
-  // Filtered wind with a slow swell, and water lapping against the jetty.
-  for (let hz of [390, 1580]) {
-    const buf = ctx.createBuffer(1, ctx.sampleRate * 8, ctx.sampleRate)
-    const samples = buf.getChannelData(0)
-    for (let i = 0; i < samples.length; i++)
-      samples[i] =
-        (Math.random() - 0.5) *
-        (0.51 +
-          0.23 * Math.sin((i * 4 * Math.PI) / samples.length) +
-          0.22 * Math.sin((i * 14 * Math.PI) / samples.length))
-    const wind = ctx.createBufferSource(),
-      filter = ctx.createBiquadFilter(),
-      volume = ctx.createGain()
-    filter.type = 'bandpass'
-    filter.frequency.value = hz
-    volume.gain.value = hz > 500 ? 0.064 : 0.29
-    wind.buffer = buf
-    wind.loop = true
-    wind.connect(filter).connect(volume).connect(master)
-    wind.start()
-  }
+  noise = ctx.createBuffer(1, ctx.sampleRate * 9, ctx.sampleRate)
+  const data = noise.getChannelData(0)
+  for (let i = 0; i < data.length; i++)
+    data[i] =
+      (Math.random() - 0.5) *
+      (0.64 +
+        0.2 * Math.sin((i * 4 * Math.PI) / data.length) +
+        0.16 * Math.sin((i * 14 * Math.PI) / data.length))
+  rustle(390, 0.13, -0.32, ctx.currentTime)
+  water = rustle(1540, 0.032, 0.32, ctx.currentTime)
+  loadNotes(ctx)
+    .then((notes) => {
+      music = ensemble(ctx, master, notes)
+      pump()
+    })
+    .catch((error) => console.warn('Music unavailable', error))
 }
-function note(hz, at, life, gain, attack = 0.012, pan = 0, bend = 1) {
-  if (!enabled) return
-  const now = ctx.currentTime + at
-  const o = ctx.createOscillator(),
-    v = ctx.createGain(),
-    p = ctx.createStereoPanner()
-  p.pan.value = pan
-  o.frequency.setValueAtTime(hz * bend, now)
-  o.frequency.exponentialRampToValueAtTime(hz, now + 0.17)
-  v.gain.setValueAtTime(0, now)
-  v.gain.linearRampToValueAtTime(gain, now + attack)
-  v.gain.exponentialRampToValueAtTime(0.0001, now + life)
-  o.connect(v).connect(p).connect(master)
-  p.connect(echo)
-  o.start(now)
-  o.stop(now + life + 0.1)
+
+function pump() {
+  if (enabled && !document.hidden) music?.schedule(ctx.currentTime)
 }
-export function pluck(hz, at = 0, gain = 0.21, pan = 0) {
-  for (const [harm, amp] of [
-    [1, 1],
-    [2, 0.37],
-    [3.01, 0.21],
-    [5, 0.09],
-  ])
-    note(hz * harm, at, 5 / Math.sqrt(harm), gain * amp, 0.012, pan, 1.012)
-}
-export function flute() {
-  for (let [at, hz] of [
-    [0, 440],
-    [1.1, 493.88],
-    [1.5, 587.33],
-    [3.3, 369.99],
-    [4.6, 329.63],
-  ]) {
-    note(hz, at, 3.7, 0.096, 0.33, 0.5, 0.966)
-    note(hz * 2.004, at, 2.5, 0.021, 0.29, 0.48, 0.966)
+
+function sync() {
+  if (document.hidden) quietChimes()
+  clearTimeout(suspendTimer)
+  clearInterval(timer)
+  const audible = enabled && !document.hidden
+  master.gain.cancelScheduledValues(ctx.currentTime)
+  master.gain.setTargetAtTime(audible ? 1 : 0, ctx.currentTime, audible ? 0.045 : 0.012)
+  if (audible) {
+    ctx.resume()
+    pump()
+    timer = setInterval(pump, 125)
+  } else {
+    master.gain.setValueAtTime(0, ctx.currentTime + 0.073)
+    suspendTimer = setTimeout(() => ctx.suspend(), 225)
   }
 }
-export function foot(pan) {
-  note(79, 0, 0.23, 0.12, 0.017, pan, 2.1)
-  note(184, 0.029, 0.086, 0.04, 0.004, pan, 1.32)
-}
-let next = 0,
-  i = 0
-export function score(time) {
-  if (enabled && time >= next) {
-    const melody = [146.83, 220, 293.66, 329.63, 220, 123.47, 110, 164.81, 246.94, 220, 146.83, 110]
-    pluck(melody[i], 0, 0.132, Math.sin(i) * 0.42)
-    if (i % 3 === 0) pluck(73.42, 0.17, 0.12)
-    next = time + [2.5, 1.2, 1.6, 4.9, 6.8, 4.3][i % 6]
-    i = (i + 1) % melody.length
-  }
-}
+
 export function sound(toggle = false) {
-  if (!toggle && chosen) return
-  chosen = true
-  if (!ctx) start()
+  if (ctx && !toggle) {
+    if (enabled && ctx.state !== 'running') ctx.resume()
+    return
+  }
+  if (!ctx) {
+    if (!window.AudioContext) {
+      button.hidden = true
+      return
+    }
+    try {
+      start()
+    } catch (error) {
+      button.hidden = true
+      console.warn('Sound unavailable', error)
+      return
+    }
+    document.addEventListener('visibilitychange', sync)
+  }
   enabled = !enabled
-  if (enabled) ctx.resume()
-  else ctx.suspend()
+  if (!enabled) {
+    quietChimes()
+    music?.hush()
+  }
+  sync()
   button.classList.toggle('on', enabled)
   button.setAttribute('aria-label', enabled ? 'Mute sound' : 'Turn sound on')
 }
 button.onclick = () => sound(true)
+
+export function foot(pan, height) {
+  if (!enabled || document.hidden) return
+  const at = ctx.currentTime
+  const stone = height > 0.8
+  water.setTargetAtTime(stone ? 0.085 : 0.032, at, 0.78)
+  rustle(stone ? 640 : 315, 0.26, pan, at, 0.18)
+  rustle(138, 0.75, pan, at + 0.012, 0.23)
+}
+
+const pitches = [62, 64, 66, 69, 71, 74, 76, 78, 81]
+let phrase = [],
+  answerTimer
+export function quietChimes() {
+  clearTimeout(answerTimer)
+  phrase = []
+}
+export function strike(index) {
+  if (!enabled || !music || document.hidden) return
+  const pitch = pitches[index]
+  music.chime(pitch, (index - 4) * 0.14)
+  phrase.push(pitch)
+  if (phrase.length > 5) phrase.shift()
+  clearTimeout(answerTimer)
+  answerTimer = setTimeout(() => {
+    if (phrase.length >= 3) music.answer(phrase)
+    phrase = []
+  }, 1100)
+}
+
+export function replay(name) {
+  if (!enabled) sound(true)
+  music?.cue(name)
+}
+
+export function cue(name) {
+  if (!enabled || document.hidden) return
+  music?.cue(name)
+  if (name === 'crane') {
+    const at = ctx.currentTime + 1.1
+    rustle(490, 0.86, -0.07, at, 0.4)
+    rustle(2300, 0.32, 0.06, at + 0.04, 0.67)
+  }
+}

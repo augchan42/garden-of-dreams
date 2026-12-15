@@ -17,6 +17,16 @@ try {
   // Stop the render loop, then drive the same simulation deterministically.
   await page.addInitScript(() => {
     window.requestAnimationFrame = () => 0
+    // Only observe the real browser audio graph. Don't fake the audio clock.
+    const start = AudioBufferSourceNode.prototype.start
+    window.attacks = []
+    AudioBufferSourceNode.prototype.start = function (when, offset, ...args) {
+      if (this.buffer?.duration > 80) {
+        window.audio = this.context
+        window.attacks.push({ delay: when - this.context.currentTime, offset })
+      }
+      return start.call(this, when, offset, ...args)
+    }
   })
   await page.goto(server.resolvedUrls.local[0])
   await page.evaluate(async () => {
@@ -49,8 +59,10 @@ try {
   await page.screenshot({ path: 'captures/poster.jpg', quality: 97, animations: 'disabled' })
   await page.evaluate(() => document.body.classList.remove('poster'))
   await page.keyboard.press('g')
+  await page.waitForFunction(() => window.attacks.length > 1, null, { polling: 100 })
   await page.keyboard.press('m')
   await shot('pavilion', 10)
+  assert.equal(await page.evaluate(() => window.audio.state), 'suspended')
   await page.keyboard.press('g')
   const paused = await page.evaluate(() => window.sim(0.4))
   assert.equal(paused.following, false)
@@ -59,7 +71,40 @@ try {
   await shot('arch', 11)
   await shot('bridge', 10)
   await shot('gate', 6)
-  await shot('bells', 9)
+  const bamboo = await shot('bells', 9)
+  assert.match(await page.locator('#action').textContent(), /Play the chimes/)
+  await page.keyboard.press('m')
+  await page.keyboard.press('e')
+  await page.evaluate(() => window.sim(0.85))
+  for (const key of ['1', '3', '4']) await page.keyboard.press(key)
+  const music = await shot('chimes', 0.12)
+  assert.equal(music.index, bamboo.index)
+  assert.equal(music.pause, bamboo.pause)
+  assert.match(await page.locator('#verse').textContent(), /Play three notes/)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(230)
+  await page.evaluate(() => window.sim(0.1))
+  await page.mouse.move(63, 380)
+  await page.mouse.down()
+  await page.mouse.move(342, 380, { steps: 12 })
+  await page.mouse.up()
+  await shot('chimes-portrait', 0.1)
+  const hits = await page.evaluate(async () => {
+    const { uniforms } = await import('/render.js')
+    return uniforms.strikes.value.filter((t) => t >= 0).length
+  })
+  assert.ok(hits >= 7)
+  // The last five notes come back in the flute's sample range. The final
+  // one starts 1.84 seconds ahead, beyond the score's lookahead window.
+  await page.waitForFunction(
+    () => window.attacks.some(({ delay, offset }) => delay > 1.7 && offset > 24 && offset < 40),
+    null,
+    { polling: 100, timeout: 5000 },
+  )
+  await page.locator('#action').dispatchEvent('click')
+  await page.keyboard.press('m')
+  await page.setViewportSize({ width: 1410, height: 600 })
+  await page.waitForTimeout(230)
   await shot('tea', 17)
   await shot('return', 8)
   const end = await shot('home', 14)
@@ -74,7 +119,7 @@ try {
   await page.waitForTimeout(240)
   await shot('portrait', 1)
   await page.keyboard.press('g')
-  for (const [i, name] of ['butterflies', 'jade', 'kite', 'lock', 'dew'].entries()) {
+  for (const [i, name] of ['butterflies', 'jade', 'crane', 'kite', 'lock', 'dew'].entries()) {
     const state = await page.evaluate(() => {
       for (let i = 0; i < 7000; i++) {
         const state = window.simulateStep()
@@ -86,11 +131,28 @@ try {
     if (i === 0) await page.locator('#action').dispatchEvent('click')
     else await page.keyboard.press('e')
     await shot(name, 1.55)
+    if (name === 'crane') {
+      await shot('ascent', 0.95)
+      await shot('soaring', 1.31)
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.waitForTimeout(200)
+      await shot('soaring-portrait', 0.18)
+      await shot('couplet', 1.42)
+      await page.setViewportSize({ width: 1280, height: 800 })
+    }
     await page.keyboard.press('b')
     assert.equal(await page.locator('#entries .read').count(), i + 1)
     const t = await page.evaluate(() => window.sim(0.2).clock)
     assert.equal(await page.evaluate(() => window.sim(0.3).clock), t)
-    if (i === 4) await page.screenshot({ path: 'captures/notes.jpg' })
+    if (i === 3) assert.equal(await page.locator('#entries section').count(), 5)
+    if (i === 2) {
+      assert.match(await page.locator('#verse').textContent(), /冷月葬花魂/)
+      await page.locator('#entries button').last().dispatchEvent('click')
+      assert.equal(await page.locator('#sound.on').count(), 1)
+      await page.keyboard.press('m')
+      assert.equal(await page.locator('#sound.on').count(), 0)
+    }
+    if (i === 5) await page.screenshot({ path: 'captures/notes.jpg' })
     await page.keyboard.press('Escape')
     await page.waitForTimeout(70)
     if (i === 0) await page.setViewportSize({ width: 1280, height: 800 })

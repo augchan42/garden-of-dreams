@@ -1,9 +1,10 @@
 import * as T from 'three'
-import { secrets, discover } from './secrets.js'
+import { secrets, discover, occupied } from './secrets.js'
 import { scene, camera, material, uniforms } from './render.js'
 import { between as r } from './paint.js'
 import { deck, rise } from './route.js'
-import { pluck, flute } from './audio.js'
+import { playing, frameChimes, toggleChimes } from './chimes.js'
+import { cue, enabled } from './audio.js'
 
 function instances(n) {
   const g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1, 1))
@@ -207,6 +208,7 @@ function presence() {
 
 const action = document.querySelector('#action')
 const verse = document.querySelector('#verse')
+const coarse = matchMedia('(pointer:coarse)')
 const stops = {
   flowers: [
     -17.5,
@@ -220,6 +222,7 @@ const stops = {
 }
 const seen = new Set()
 let target,
+  lanternCueAt = Infinity,
   finished = -100,
   verseUntil = 0,
   time = 0,
@@ -231,6 +234,7 @@ function say(text, duration = 5) {
 }
 export function interact(key) {
   if (key === undefined) {
+    if (playing || target === 'chimes') return toggleChimes(time)
     if (discover(time)) return
     key = target
   }
@@ -238,7 +242,7 @@ export function interact(key) {
   if (key === 'bridge') {
     seen.add(key)
     say('A skirt brushes the stone behind you.', 3.8)
-    pluck(493.88, 0.2, 0.17, -0.78)
+    cue('bridge')
     return
   }
   if (key === 'home') {
@@ -248,15 +252,14 @@ export function interact(key) {
   if (!stops[key]) return
   seen.add(key)
   say(stops[key][4])
-  if (key === 'bamboo') flute()
-  else [293.66, 220, 146.83].forEach((f, i) => pluck(f, i * 0.63))
+  cue(key)
   if (Object.keys(stops).every((k) => seen.has(k))) release()
 }
 function release() {
+  // Give the player time to hear the last stop before the lanterns.
+  lanternCueAt = time + 2.3
   finished = time
   echoed = false
-  for (let i = 0; i < 13; i++)
-    pluck([110, 164.81, 220, 246.94, 329.63, 440, 493.88][i % 7], i * 0.74 + 2, 0.18, Math.sin(i))
 }
 action.onclick = () => interact()
 export function dream() {
@@ -283,19 +286,38 @@ export function dream() {
     uniforms.flight.value = flight
     uniforms.dream.value =
       T.MathUtils.smoothstep(flight, 1, 6) * (1 - T.MathUtils.smoothstep(flight, 17, 27))
+    if (t >= lanternCueAt) {
+      if (!playing && !occupied()) cue('lanterns')
+      lanternCueAt = Infinity
+    }
     if (flight > 6.5 && flight < 26 && !echoed) {
       say('他年葬儂知是誰\nWhen my time comes, who will bury me?', 7)
       echoed = true
     }
     const { prompt, line } = find(t)
-    if (line) verse.textContent = line
-    else if (verse.textContent !== speech) verse.textContent = speech
+    frameChimes(t)
+    const touch = coarse.matches
+    if (playing) {
+      action.hidden = false
+      action.classList.remove('secret')
+      action.textContent = touch ? 'Leave the chimes' : 'Leave the chimes　 E'
+      const hint =
+        (touch ? 'Tap the chimes.' : 'Tap the chimes or press 1–9.') +
+        '\n' +
+        (enabled ? 'Play three notes, then listen.' : 'Turn on sound to hear the flute.')
+      if (verse.textContent !== hint) verse.textContent = hint
+      verse.style.opacity = 1
+      return
+    }
+    if (verse.textContent !== (line || speech)) verse.textContent = line || speech
     verse.style.opacity = line || t < verseUntil ? 1 : 0
     target = Object.keys(stops).find((k) => !seen.has(k) && distance(...stops[k]) < stops[k][2])
-    action.hidden = !!line || (!prompt && (following || !target))
+    const canPlay = !line && !prompt && seen.has('bamboo') && distance(19, -10.9) < 3.2
+    if (canPlay) target = 'chimes'
+    action.hidden = !!line || (!canPlay && !prompt && (following || !target))
     action.classList.toggle('secret', !!prompt)
     if (!action.hidden)
       action.textContent =
-        (prompt || stops[target][3]) + (matchMedia('(pointer:coarse)').matches ? '' : '　 E')
+        (canPlay ? 'Play the chimes' : prompt || stops[target][3]) + (touch ? '' : '　 E')
   }
 }

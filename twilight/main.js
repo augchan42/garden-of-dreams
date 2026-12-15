@@ -5,8 +5,9 @@ import { garden } from './garden.js'
 import { finish } from './paint.js'
 import { ground, step } from './route.js'
 import { itinerary, turn, aim } from './tour.js'
-import { foot, sound, score } from './audio.js'
+import { foot, sound } from './audio.js'
 import { dream, interact } from './dream.js'
+import { playing, ring, sweep, lift } from './chimes.js'
 import { occupied, reading } from './secrets.js'
 
 architecture()
@@ -84,9 +85,14 @@ addEventListener('keydown', (e) => {
     document.querySelector(reading() ? '#close-book' : '#book').click()
     return
   }
-  if (reading()) return
   if (e.code === 'KeyM') {
     sound(true)
+    return
+  }
+  if (reading()) return
+  if (playing) {
+    if (/^Digit[1-9]$/.test(e.code)) ring(Number(e.code.at(-1)) - 1)
+    if (e.code === 'Escape' || e.code === 'KeyE') interact()
     return
   }
   if (e.code === 'KeyG') {
@@ -119,6 +125,7 @@ addEventListener('blur', () => {
 canvas.onpointerdown = (e) => {
   begin()
   canvas.setPointerCapture(e.pointerId)
+  if (playing) return sweep(e)
   const state = { id: e.pointerId, x: e.clientX, z: e.clientY }
   if (e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.44) {
     guide(false)
@@ -130,6 +137,10 @@ canvas.onpointerdown = (e) => {
   } else look = state
 }
 canvas.onpointermove = (e) => {
+  if (playing) {
+    if (canvas.hasPointerCapture(e.pointerId)) sweep(e)
+    return
+  }
   if (e.pointerId === look?.id) {
     const rate = e.pointerType === 'mouse' ? 0.004 : 0.006
     yaw -= (e.clientX - look.x) * rate
@@ -147,6 +158,7 @@ canvas.onpointermove = (e) => {
   }
 }
 canvas.onlostpointercapture = (e) => {
+  lift(e.pointerId)
   if (e.pointerId === look?.id) look = null
   if (e.pointerId === move?.id) {
     move = null
@@ -222,20 +234,25 @@ export function advance(dt) {
   clock += dt
   const a = x,
     b = z
-  if (!occupied()) {
+  if (!occupied() && !playing) {
     if (following) follow(dt)
     else walk(dt)
   }
   const length = Math.hypot(a - x, b - z)
   const last = stride
   stride += length * 4.42
-  if (Math.floor(last / Math.PI) !== Math.floor(stride / Math.PI)) foot(Math.cos(stride) * 0.23)
   const bob = Math.min(1, (length / Math.max(0.0001, dt)) * 0.48)
-  const height = (ground(x, z) ?? 0.78) + 1.61 + Math.sin(clock * 1.38) * 0.009
+  const floor = ground(x, z) ?? 0.78
+  const height = floor + 1.61 + Math.sin(clock * 1.38) * 0.009
+  if (Math.floor(last / Math.PI) !== Math.floor(stride / Math.PI)) foot(Math.cos(stride) * 0.23, floor)
   camera.position.set(x, height + Math.sin(2 * stride) * 0.021 * bob, z)
-  camera.rotation.set(pitch + Math.sin(clock * 0.57) * 0.002, yaw, Math.cos(stride) * 0.005 * bob, 'YXZ')
+  camera.rotation.set(
+    pitch + Math.sin(clock * 0.57) * 0.002,
+    yaw,
+    Math.cos(stride) * 0.005 * bob,
+    'YXZ',
+  )
   update(clock, following)
-  score(clock)
   return { x, z, index, clock, pause, following }
 }
 function tick(now) {

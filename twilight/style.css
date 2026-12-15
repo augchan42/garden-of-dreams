@@ -137,11 +137,18 @@ button {
   background: #121723bf;
   border-radius: 2px;
   letter-spacing: 0.05em;
-  white-space: nowrap;
+  max-width: 96%;
+  width: max-content;
 }
 button:hover {
   color: white;
   box-shadow: 0 0 24px #ffa0594d;
+}
+.chiming #tour {
+  display: none;
+}
+.chiming canvas {
+  cursor: pointer;
 }
 #stick {
   position: fixed;
@@ -298,19 +305,49 @@ button:hover {
   gap: 15px;
   align-items: center;
 }
-#entries span {
+#entries .stamp {
   font-size: 21px;
   flex: 0 0 33px;
   line-height: 33px;
   text-align: center;
   border: 1px dashed #ac613d82;
 }
-#entries .read span {
+#entries button.stamp {
+  font-family: 'Songti TC', serif;
+  padding: 0;
+  text-shadow: none;
+  position: relative;
   background: #a3331e;
   color: #ffedc7;
   box-shadow: inset 0 0 0 2px #fae6bf;
   transform: rotate(-4deg);
   border-style: solid;
+}
+#entries button.stamp::after {
+  content: '▶';
+  position: absolute;
+  bottom: -9px;
+  right: -7px;
+  background: #fce8c4;
+  color: #8b2d14;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 9px;
+  line-height: 16px;
+  width: 16px;
+  text-indent: 2px;
+}
+#entries button.stamp:hover,
+#entries button.stamp:focus-visible {
+  background: #791709;
+  transform: rotate(0);
+}
+#entries button.stamp:active {
+  transform: scale(0.92);
+}
+#pages #replay-hint {
+  color: #8b2d14;
+  font-style: italic;
 }
 #entries h3 {
   margin: 0 0 4px;
@@ -342,6 +379,11 @@ button:hover {
 @media (max-height: 545px) {
   #verse {
     bottom: 25%;
+  }
+  .chiming #verse {
+    bottom: 18%;
+    font-size: 16px;
+    line-height: 1.25;
   }
   #guide {
     bottom: 2vh;

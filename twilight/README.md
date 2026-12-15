@@ -1,6 +1,6 @@
 # Garden of Dreams at twilight
 
-A short first-person interpretation of Grand View Garden from *Dream of the Red Chamber*. The player can explore a loop around a lotus pond or take a guided walk of roughly 95 seconds. The route, buildings, trees, water, and music were made for this experiment. The two Chinese lines come from Lin Daiyu’s *Song of the Burial of Flowers* in chapter 27. The English rendering is original.
+A short first-person interpretation of Grand View Garden from *Dream of the Red Chamber*. The player can explore a loop around a lotus pond or take a guided walk of roughly 95 seconds. The route, buildings, trees, water, and music were made for this experiment. The two lines at the flower mound and lantern release come from Lin Daiyu’s *Song of the Burial of Flowers* in chapter 27. The English renderings are original.
 
 ## Play
 
@@ -14,13 +14,15 @@ Open `dist/Garden of Dreams.html` in a WebGL 2 browser. To build it from source,
 | E or the on-screen prompt | Investigate a discovery or interact with the garden |
 | Book icon or B | Read clues and chapter notes |
 | Follow the path or G | Start, pause or resume the guided walk |
-| M | Toggle audio |
+| M | Toggle audio, including while reading |
+| Tap or sweep across the chimes, or press 1–9 | Play a phrase at the bamboo grove |
+| E or Escape at the chimes | Resume the walk |
 
 On touchscreens, move with the left thumb and look with the right. Sound starts on the first gesture. You can look around during a guided walk or take over by walking manually. Reload to reset the encounters.
 
 ## Garden notes
 
-Look for the star beside an optional prompt, even during a guided walk. The book contains a clue for each unopened entry. Finding an object replaces its clue with a chapter note. The game pauses while the book is open.
+Look for the star beside an optional prompt, even during a guided walk. The book contains a clue for each unopened entry. Finding an object replaces its clue with a chapter note. Walking pauses while the book is open. Tap a red seal to turn sound on and play that discovery’s music.
 
 <details>
 <summary>Literary references and spoilers</summary>
@@ -28,10 +30,26 @@ Look for the star beside an optional prompt, even during a guided walk. The book
 - [Chapter 27](https://zh.wikisource.org/zh-hant/紅樓夢/第027回) pairs Baochai’s pursuit of two butterflies with Daiyu’s burial of flowers. The overheard question in the game is imagined dialogue.
 - [Chapter 8](https://zh.wikisource.org/zh-hant/紅樓夢/第008回) gives the inscriptions on Baoyu’s jade and Baochai’s gold lock. Inspect both in either order to see them side by side.
 - [Chapter 70](https://zh.wikisource.org/zh-hant/紅樓夢/第070回) describes a butterfly kite in the bamboo and the custom of letting kites carry away misfortune.
-- [Chapter 1](https://zh.wikisource.org/zh-hant/紅樓夢/第001回) tells of Crimson Pearl’s debt of tears. After the other four discoveries, return to the starting pavilion.
+- [Chapter 1](https://zh.wikisource.org/zh-hant/紅樓夢/第001回) tells of Crimson Pearl’s debt of tears. After finding the butterflies, jade, kite and lock, return to the starting pavilion.
+- [Chapter 76](https://zh.wikisource.org/zh-hant/紅樓夢/第076回) gives Xiangyun and Daiyu’s Mid-Autumn couplet. Toss a pebble from the moon bridge to see the crane. This encounter is optional even for the Crimson Pearl ending.
 
 The encounters rearrange these events and use original English dialogue and condensed translations.
 </details>
+
+## Music
+
+*A crane over the pond* is an original 48-bar score in 4/4 at 80 bpm. The zither and flute trade phrases over harp, cello and violin. Discoveries briefly lower the melody while their own themes play. Each browser schedules music locally on its audio clock. The music continues while reading and pauses in a hidden tab.
+
+At the bamboo grove, choose **Play the chimes**. Play three or more notes and pause for a second. The flute plays back up to the last five pitches. Leaving the chimes resumes the route.
+
+The standalone file embeds 21 individual CC0 samples in `instruments.mp3`. They are trimmed, levelled and arranged in four-second mono slots at 32 kHz. The source order matches `ensemble.js`.
+
+| Library | Instrument and source files in order |
+| --- | --- |
+| [Versilian Community Sample Library](https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Dan%20Tranh/Normal) | Đàn tranh, D♯2 C♯3 F♯3 B3 D♯4 F♯4, `_mf_1` |
+| [VS Chamber Orchestra Community Edition](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e) | Flute susvib E3 A3 C4 E4, cello section susvib E1 B1 D2 A2, violin section susVib A2 D3 A3 (all v1, first take), harp D2 A2 E3 B3 (mf) |
+
+VSCO recordings by Sam Gossner and Simon Dalzell, sample cutting by Elan Hickler/Soundemote. [Versilian Studios](https://versilian-studios.com/vsco-community/) publishes both libraries.
 
 ## Scope and verification
 
@@ -39,4 +57,4 @@ The layout takes liberties with the novel. It covers one circuit and two side pa
 
 The [Godot case study](../docs/godot-case-study.md) compares the first view and bridge approach and documents the archived project.
 
-Run `npm test` for path clearance, bridge height, blocking and camera rotation. Run `npm run smoke` with Chrome installed for a deterministic walkthrough, pause and resume, return to manual control, and viewport captures in `captures/`. This test advances the simulation independently of real time. It does not measure frame rate or test physical phone hardware.
+Run `npm test` for path clearance, bridge height, blocking, camera rotation and audio scheduling. With Chrome installed, run `npm run listen` to render the score through the Web Audio mixer to `captures/garden.wav`, including six seconds after the repeat. Add `-- --cues` to audition the encounter themes in context. Run `npm run smoke` with Chrome installed for a deterministic walkthrough, pause and resume, return to manual control, chimes, six discoveries, music replay and viewport captures in `captures/`. This test advances the simulation independently of real time. It does not measure frame rate or test physical phone hardware.

@@ -1,0 +1,100 @@
+// Render the browser's actual mixer without waiting for the full walk.
+// Open captures/garden.wav to audition the mix including the loop boundary.
+import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { createServer } from 'vite'
+import { chromium } from 'playwright'
+
+const server = await createServer({ server: { host: '127.0.0.1' } })
+await server.listen()
+const browser = await chromium.launch({ channel: 'chrome' })
+try {
+  const page = await browser.newPage()
+  const chunks = []
+  await page.exposeFunction('save', (chunk) => chunks.push(Buffer.from(chunk, 'base64')))
+  await page.route('**/sound-check', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<title>Audio</title>' }),
+  )
+  await page.goto(server.resolvedUrls.local[0] + 'sound-check')
+  const { peak, low, high, width } = await page.evaluate(async (withCues) => {
+    const { loadNotes, ensemble } = await import('/ensemble.js')
+    const { duration } = await import('/score.js')
+    const rate = 44100
+    const ctx = new OfflineAudioContext(2, (duration + 6) * rate, rate)
+    const band = ensemble(ctx, ctx.destination, await loadNotes(ctx))
+    band.schedule(0, duration + 6)
+    if (withCues) {
+      for (const [at, name] of [
+        [5, 'wings'],
+        [18, 'jade'],
+        [30, 'flowers'],
+        [44, 'bridge'],
+        [46, 'crane'],
+        [61, 'kite'],
+        [69, 'bamboo'],
+        [85, 'pair'],
+        [94, 'tea'],
+        [96, 'lanterns'],
+        [108, 'tears'],
+        [123, 'gold'],
+        [132, 'chimes'],
+      ]) {
+        ctx.suspend(at).then(() => {
+          if (name === 'chimes') {
+            band.chime(69, 0.1)
+            band.answer([66, 69, 71, 74])
+          } else band.cue(name)
+          ctx.resume()
+        })
+      }
+    }
+    const buffer = await ctx.startRendering()
+    const l = buffer.getChannelData(0)
+    const r = buffer.getChannelData(1)
+    let peak = 0,
+      low = 1,
+      high = 0,
+      width = 0
+    const data = new Int16Array(l.length * 2)
+    for (let start = 0; start < l.length; start += rate * 3) {
+      let power = 0
+      for (let i = start; i < start + rate * 3; i++) {
+        peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]))
+        power += l[i] ** 2 + r[i] ** 2
+        width += (l[i] - r[i]) ** 2
+        data[i * 2] = l[i] * 32767
+        data[i * 2 + 1] = r[i] * 32767
+      }
+      const rms = Math.sqrt(power / (rate * 6))
+      low = Math.min(low, rms)
+      high = Math.max(high, rms)
+    }
+    const bytes = new Uint8Array(data.buffer)
+    for (let i = 0; i < bytes.length; i += 32768)
+      await window.save(btoa(String.fromCharCode(...bytes.subarray(i, i + 32768))))
+    return { peak, low, high, width: Math.sqrt(width / l.length) }
+  }, process.argv.includes('--cues'))
+  console.log({ peak, low, high, width })
+  const pcm = Buffer.concat(chunks)
+  const header = Buffer.alloc(44)
+  header.write('RIFF')
+  header.writeUInt32LE(pcm.length + 36, 4)
+  header.write('WAVEfmt ', 8)
+  header.writeUInt32LE(16, 16)
+  header.writeUInt16LE(1, 20)
+  header.writeUInt16LE(2, 22)
+  header.writeUInt32LE(44100, 24)
+  header.writeUInt32LE(176400, 28)
+  header.writeUInt16LE(4, 32)
+  header.writeUInt16LE(16, 34)
+  header.write('data', 36)
+  header.writeUInt32LE(pcm.length, 40)
+  await mkdir('captures', { recursive: true })
+  await writeFile('captures/garden.wav', Buffer.concat([header, pcm]))
+  assert.ok(peak < 0.96 && peak > 0.2, 'check headroom')
+  assert.ok(low > 0.009 && high < 0.23, 'check quiet passages and loudest bars')
+  assert.ok(width > 0.005, 'check stereo field')
+} finally {
+  await browser.close()
+  await server.close()
+}
