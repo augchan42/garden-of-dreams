@@ -28,6 +28,11 @@ Open `dist/Garden of Dreams.html` in a WebGL 2 browser. To build it from source,
 | 1 or 2 at a stall | Pick an offer |
 | Escape during a conversation | Step away |
 | Leave market or G | Return to the garden |
+| Dive to the palace or P on the moon bridge | Visit the Dragon King |
+| Tap an instrument or press 1, 2 or 3 | Add a bell, drum or rest to a four-beat pattern |
+| Undo or Backspace | Remove the last beat |
+| R when prompted | Keep exploring or play another concert |
+| Leave palace or G | Return to the opening screen or the moon bridge |
 
 On touchscreens, move with the left thumb and look with the right. Sound starts on the first gesture. You can look around during a guided walk or take over by walking manually. Reload to reset the encounters.
 
@@ -40,6 +45,10 @@ Rest under the tree. Let the butterfly circle the garden or steer it yourself. C
 ## Fox Spirit Night Market
 
 The [market](docs/areas/market.md) is an original story inspired by Pu Songling’s *Strange Tales from a Chinese Studio*. Trade for moonlight, a stolen dream and a memory. After meeting Auntie Bai you can visit the capybaras across the street. Change your choices and the musician plays a different arrangement. Follow the lantern up to the red panda’s teahouse.
+
+## Dragon King’s Crystal Palace
+
+Choose **Dive to the palace** or take the [route through the moon bridge](docs/areas/palace.md). Open the shell and feed the carp, or head straight to the orchestra. Choose four beats and **Call the four seas**. The Dragon King will lead you to a banquet above the roofs.
 
 ## Garden notes
 
@@ -69,6 +78,8 @@ The encounters rearrange these events and use original English dialogue and cond
 
 *The fox who sold the moon* is a 72-bar market score in 6/8 at 96 dotted quarter notes per minute. The opening borrows the garden melody. Short zither strokes and slides on the violin use the same sample bank as the garden. The woodblock is synthesized. Each trade has two musical phrases. The musician plays the three you chose in one of eight arrangements.
 
+*A seat for the moon* has 40 bars in 3/4 at 75 bpm. A filtered zither plays the lower part and the flute answers. The bell, drum and bubbles are synthesized. The turtles play your rhythm in a separate 24-second piece. The chapter notes let you hear the most recent performance again.
+
 At the bamboo grove, choose **Play the chimes**. Play three or more notes and pause for a second. The flute plays back up to the last five pitches. Leaving the chimes resumes the route.
 
 The standalone file embeds 21 individual CC0 samples in `instruments.mp3`. They are trimmed, levelled and arranged in four-second mono slots at 32 kHz. The source order matches `ensemble.js`.
@@ -86,4 +97,4 @@ The layout takes liberties with the novel. The [area guides](docs/README.md) lis
 
 The [Godot case study](../docs/godot-case-study.md) compares the first view and bridge approach and documents the archived project.
 
-Run `npm test` for movement, audio, market choices and documentation checks. With Chrome installed, run `npm run listen` to render the score through the Web Audio mixer to `captures/garden.wav`, including six seconds after the repeat. Add `-- --cues` to hear the walking route’s themes. Run `npm run listen -- --island` for the 96-second island mix in `captures/island.wav`. Run `npm run listen -- --market` for the market mix. Run `npm run smoke` with Chrome installed for a deterministic walkthrough of each area, music replay and viewport captures in `captures/`. Add `-- --portrait` to check the takeoff, opening screen and market in portrait. Run `npm run smoke -- --market --portrait` to focus on the market. This test advances the simulation independently of real time. It does not measure frame rate or test physical phone hardware.
+Run `npm test` for movement, audio, market choices, all 81 palace rhythms and documentation checks. With Chrome installed, run `npm run listen` to render the score through the Web Audio mixer to `captures/garden.wav`, including six seconds after the repeat. Add `-- --cues` to hear the walking route’s themes. Run `npm run listen -- --island` for the 96-second island mix in `captures/island.wav`. Run `npm run listen -- --market` for the market mix. Run `npm run listen -- --palace` to hear the dive, concert, procession and banquet in `captures/palace.wav`. Run `npm run smoke` with Chrome installed for a deterministic walkthrough of each area, music replay and viewport captures in `captures/`. Add `-- --portrait` to check the takeoff, opening screen, market and palace in portrait. Run `npm run smoke -- --market --portrait` to focus on the market or `npm run smoke -- --palace --portrait` for the palace. This test advances the simulation independently of real time. It does not measure frame rate or test physical phone hardware.

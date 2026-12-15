@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { camera, setVenue, uniforms } from '../render.js'
 import { aim, turn } from '../tour.js'
-import { teaSound, marketMusic, tradeMusic, cue, foot } from '../audio.js'
+import { teaSound, changeMusic, tradeMusic, cue, foot } from '../audio.js'
 import { remember } from '../secrets.js'
 import { street } from './street.js'
 import { stage, bathStop, counterX, nextStop, stops, teaHeight, teaZ } from './trades.js'
@@ -137,7 +137,7 @@ export function visit(choices) {
     started = false
     venue.lamp.position.set(1.01, 1.116, 7.91)
     setVenue(venue)
-    marketMusic(true)
+    changeMusic('market')
     document.body.classList.add('playing', 'market')
     action.classList.remove('secret', 'voyage')
     tour.title = 'Leave market (G)'
@@ -155,7 +155,7 @@ export function visit(choices) {
     tour.title = saved.title
     tour.blur()
     uniforms.blink.value = 0
-    marketMusic(false)
+    changeMusic('garden')
     setVenue(null)
   }
   function go(stop) {
@@ -196,7 +196,9 @@ export function visit(choices) {
     }
     const offer = focus.offers[choices[focus.key]]
     change('offer')
-    const question = offer ? '“You have ' + offer.name + '. Have you come for an exchange?”' : focus.ask
+    const question = offer
+      ? '“You have ' + offer.name + '. Have you come for an exchange?”'
+      : focus.ask
     say(focus.seller + ' · ' + focus.goods, question, ...focus.offers.map((o) => o.label))
   }
   function lane() {
@@ -399,12 +401,20 @@ export function visit(choices) {
       lampPoint.set(0.653 * k, pose.y - 0.268 + 0.147 * sin(elapsed * 4), pose.z - 2.17)
     } else {
       const jump = mode === 'tea' ? 0 : mode === 'drink' ? smoothstep(age, 0, 1.47) : 1
-      lampPoint.set(0.87, teaHeight + 0.838 + 0.29 * (1 - jump) + 0.097 * sin(jump * PI), teaZ + 0.026)
+      lampPoint.set(
+        0.87,
+        teaHeight + 0.838 + 0.29 * (1 - jump) + 0.097 * sin(jump * PI),
+        teaZ + 0.026,
+      )
     }
     const k = 1 - Math.exp(-dt * 4.6)
     lamp.position.lerp(lampPoint, k)
     lamp.scale.setScalar(lerp(lamp.scale.x, scale, k))
-    lamp.rotation.y = turn(lamp.rotation.y, aim(pose.x, pose.z, lamp.position.x, lamp.position.z), k)
+    lamp.rotation.y = turn(
+      lamp.rotation.y,
+      aim(pose.x, pose.z, lamp.position.x, lamp.position.z),
+      k,
+    )
     lamp.visible = lamp.position.distanceTo(camera.position) > 0.99
   }
   function update(dt, controls) {

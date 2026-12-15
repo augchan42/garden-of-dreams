@@ -9,6 +9,7 @@ Start at [the opening buttons](../index.html). [main.js](../main.js) routes inpu
 | [Grand View Garden · 大觀園](areas/garden.md) | Follow the path | Play three chimes and wait for the flute. |
 | [The island · 莊子](areas/island.md) | Sail in a gourd | Change the order of the three wind notes. |
 | [Fox Spirit Night Market · 狐仙夜市](areas/market.md) | Visit the fox market | Make three trades and listen to the musician. |
+| [Dragon King’s Crystal Palace · 東海龍宮](areas/palace.md) | Dive to the palace | Write four beats and follow the Dragon King to the banquet. |
 
 ## Decisions and future work
 

@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { secrets, discover, occupied, sharedTea } from './secrets.js'
+import { secrets, discover, occupied, sharedTea, moonReturned } from './secrets.js'
 import { scene, camera, material, uniforms } from './render.js'
+import { gardenGuest } from './palace/guide.js'
 import { between as r } from './paint.js'
 import { deck, rise } from './route.js'
 import { playing, frameChimes, toggleChimes } from './chimes.js'
@@ -255,7 +256,11 @@ export function interact(key) {
   const revisiting = seen.has(key)
   seen.add(key)
   if (key === 'tea' && sharedTea()) traceFound = true
-  say(key === 'tea' && sharedTea() ? 'Two tiny wet footprints lead away from the cup.' : stops[key][4])
+  say(
+    key === 'tea' && sharedTea()
+      ? 'Two tiny wet footprints lead away from the cup.'
+      : stops[key][4],
+  )
   cue(key)
   if (!revisiting && Object.keys(stops).every((k) => seen.has(k))) release()
 }
@@ -267,6 +272,7 @@ function release() {
 }
 export function dream() {
   const find = secrets()
+  let guest
   const prints = new T.Group()
   const wet = new T.MeshBasicMaterial({ color: new T.Color(0.29, 0.42, 0.49) })
   for (const [x, z] of [
@@ -292,6 +298,10 @@ export function dream() {
     time = t
     prints.visible = sharedTea()
     const { x, z } = camera.position
+    if (moonReturned()) {
+      guest ??= gardenGuest(scene)
+      guest(t, x, z)
+    }
     const distance = (a, b) => Math.hypot(x - a, z - b)
     const u = 0.5 + 0.225 * Math.sin(t * 0.28)
     visitor.position.set(-6 + 15 * u, deck + rise(u, 2.3) + 1.16, -6)

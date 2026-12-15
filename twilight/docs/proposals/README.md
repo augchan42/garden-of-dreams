@@ -4,10 +4,6 @@
 
 These are original scenes suggested for future work. The entrances, interactions and music below are design ideas. They have no playable routes yet.
 
-## The Dragon King’s Crystal Palace · 東海龍宮
-
-*Journey to the West* (西遊記). Step into the moon bridge’s reflection. Giant carp swim over the coral courtyards and jellyfish light the path to a banquet rehearsal. Ring a bronze bell to cue the turtle orchestra. Let a low guqin and a bamboo flute carry the garden melody underwater.
-
 ## The Mouse Wedding · 老鼠娶親
 
 Chinese folk tradition. Duck under the tea table and shrink. Follow a red palanquin through a city between the roots. Time the firecrackers as the procession passes each doorway. Suona and drums lead the wedding party.

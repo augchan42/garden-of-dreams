@@ -16,11 +16,13 @@ Use a different player action to explore each source. The gourd takes visitors t
 
 Make the market home to fox merchants, a pair of capybaras in a citrus bath and red pandas who run a teahouse. A paper lantern grows feet and follows the visitor. The three trades supply the music for a player with nine shadows. Keep the capybara visit optional so a visitor can hear a new arrangement without repeating the bath. The red panda pours the second cup on the floating terrace. These animals and their roles are our own inventions.
 
+Enter the [Dragon King’s Crystal Palace](../areas/palace.md) through the reflection at the moon bridge. Keep the pebble and crane available there as a separate choice. Chapter 3 of *Journey to the West* gives us the bell and drum that summon the other kings. The visitor writes a four-beat signal for a turtle orchestra. A rest is a choice, so even four rests lead to the banquet. Keep the shell and carp optional. Use the same sequence of beats for the music, animation and replay in the book.
+
 Share the renderer, controls, notes and audio mixer. Give each area its own local state, scenery and musical phrases. Carry the garden melody into new arrangements. A seal in the book can replay a discovery after the visitor returns. Keep the standalone game playable offline. Use original or separately cleared music with documented sources. Roblox audio asset IDs have no role in the web build.
 
 ## Other areas considered
 
-The proposed development order after the market is the Dragon King’s Crystal Palace, the Mouse Wedding, the Painted Wall and Peach Blossom Spring. The Immortal Peach Banquet is another possible *Journey to the West* area. The [proposal list](../proposals/README.md) records the entrances, actions and musical ideas. These remain proposals. A visitor should be able to choose an area in any order.
+The next proposed areas are the Mouse Wedding, the Painted Wall and Peach Blossom Spring, in that order. The Immortal Peach Banquet is another possible *Journey to the West* area. The [proposal list](../proposals/README.md) records the entrances, actions and musical ideas. These remain proposals. A visitor should be able to choose an area in any order.
 
 ## Alternatives and consequences
 

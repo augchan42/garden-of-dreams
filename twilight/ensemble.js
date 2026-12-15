@@ -1,3 +1,5 @@
+import { courtDuration, courtScore, palaceCalls, palette } from './palace/score.js'
+import { percussion } from './palace/sound.js'
 import { marketCalls, marketDuration, marketScore } from './market/score.js'
 import samples from './instruments.mp3?inline'
 import { transport, gusts, reeds } from './score.js'
@@ -46,6 +48,7 @@ const breath = (i, t = 0, length = 1.32) => [
 // prettier-ignore
 const calls = {
   ...marketCalls,
+  ...palaceCalls,
   gourd: [['harp', -.35, [[0,50,2.8],[.38,57,2.23],[.8,64,1.52],[3.1,47,2.7],[3.46,54,2],[3.8,62,1.88],[6.14,43,2.5],[6.58,50,2.2],[7,59,1.6],[9.12,50,2.85],[9.57,57,2]]],
     ['zither', .25, [[.82,66,1.4],[1.58,69,.6],[1.97,71,2,2],[3.16,69,.7],[3.88,66,1.1],[4.69,62,1.8]]],
     ['flute', -.07, [[5.25,64,.68],[6.04,66,.74,2],[6.87,69,.38],[7.25,71,.97],[8.32,69,.63],[9.04,74,2.7,2]]]],
@@ -133,7 +136,11 @@ export function ensemble(ctx, output, recording) {
   }
 
   function play({ voice, pitch, length, gain, pan, scoop = 0 }, at, to) {
+    if (['bronze', 'barrel', 'drop'].includes(voice))
+      return percussion(ctx, voice, at, to, pitch, length, gain, pan)
     if (voice === 'wood') return knock(at, to, pitch, length, gain, pan)
+    const muted = voice === 'qin'
+    if (muted) voice = 'zither'
     const short = voice === 'lute'
     const bowed = voice === 'bow'
     if (short) voice = 'zither'
@@ -147,7 +154,10 @@ export function ensemble(ctx, output, recording) {
     const plucked = voice === 'zither' || voice === 'harp'
     const flute = voice === 'flute'
     const attack = plucked ? 0.004 : flute ? 0.055 : bowed ? 0.12 : 0.52
-    const life = Math.min(length + (short ? 0.16 : plucked ? 0.57 : flute ? 0.16 : 0.44), 3.87 / rate)
+    const life = Math.min(
+      length + (short ? 0.16 : plucked ? 0.57 : flute ? 0.16 : 0.44),
+      3.87 / rate,
+    )
     const end = at + life
     src.buffer = recording
     src.playbackRate.value = rate
@@ -170,36 +180,48 @@ export function ensemble(ctx, output, recording) {
       end - Math.min(life * 0.35, plucked ? 0.39 : flute ? 0.18 : 0.75),
     )
     env.linearRampToValueAtTime(0, end)
-    src.connect(amp)
+    if (muted) {
+      const filter = ctx.createBiquadFilter()
+      filter.frequency.value = 1390
+      filter.Q.value = 0.32
+      src.connect(filter).connect(amp)
+    } else src.connect(amp)
     panner.connect(to)
     src.start(at, slot.start)
     src.stop(end)
   }
   let lastCall
-  function changeScore(market) {
+  let strokes
+  function changeScore(place = 'garden') {
+    const market = place === 'market'
+    const palace = place === 'palace'
     const now = ctx.currentTime
     // Notes already scheduled on the audio clock must fade with their old bus.
-    for (const node of [lead, backing, lastCall]) {
+    for (const node of [lead, backing, lastCall, strokes]) {
       if (!node) continue
       node.gain.cancelScheduledValues(now)
       node.gain.setTargetAtTime(0, now, 0.095)
     }
     lastCall = null
+    strokes = stage()
     lead = stage()
     backing = stage()
     scheduleNotes = transport(
       now + 0.06,
       (note, at) => {
-        const solo = ['flute', 'zither', 'lute', 'bow'].includes(note.voice)
+        const solo = ['flute', 'zither', 'lute', 'bow', 'qin'].includes(note.voice)
         play(note, at, solo ? lead : backing)
       },
-      market ? marketScore : undefined,
-      market ? marketDuration : undefined,
+      palace ? courtScore : market ? marketScore : undefined,
+      palace ? courtDuration : market ? marketDuration : undefined,
     )
   }
-  changeScore(false)
+  changeScore()
+  function strikePalace(i) {
+    play(palette[i], ctx.currentTime + 0.008, strokes)
+  }
   const schedule = (...args) => scheduleNotes(...args)
-  function cue(key, phrase = calls[key]) {
+  function cue(key, phrase = calls[key], offset = 0) {
     const at = ctx.currentTime + 0.025
     // A new interaction can interrupt a call, even when replaying from the book.
     if (lastCall) lastCall.gain.setTargetAtTime(0, at, 0.055)
@@ -207,7 +229,9 @@ export function ensemble(ctx, output, recording) {
     lastCall = call
     let tail = 0
     for (const [voice, pan, notes, level] of phrase) {
-      for (const [delay, pitch, length, scoop] of notes) {
+      for (const [start, pitch, length, scoop] of notes) {
+        const delay = start - offset
+        if (delay < 0) continue
         play(
           { voice, pitch, length, gain: level ?? (voice === 'flute' ? 0.59 : 0.75), pan, scoop },
           at + delay,
@@ -218,11 +242,14 @@ export function ensemble(ctx, output, recording) {
     }
     for (const [node, amount] of [
       [lead, 0.09],
-      [backing, key === 'peng' || key === 'shadows' ? 0.06 : tail > 8 ? 0.38 : 0.65],
+      [
+        backing,
+        ['peng', 'shadows', 'fourSeas', 'procession'].includes(key) ? 0.06 : tail > 8 ? 0.38 : 0.65,
+      ],
     ]) {
       node.gain.cancelScheduledValues(at)
       node.gain.setTargetAtTime(amount, at, 0.081)
-      node.gain.setTargetAtTime(1, at + tail - 0.2, 0.47)
+      node.gain.setTargetAtTime(1, at + Math.max(0, tail - 0.2), 0.47)
     }
   }
   function hush() {
@@ -262,9 +289,13 @@ export function ensemble(ctx, output, recording) {
     lead.gain.setTargetAtTime(1, at + 1.4, 0.43)
   }
   function answer(pitches) {
-    const notes = pitches.map((pitch, i) => [i * 0.46, pitch, i === pitches.length - 1 ? 1.45 : 0.44])
+    const notes = pitches.map((pitch, i) => [
+      i * 0.46,
+      pitch,
+      i === pitches.length - 1 ? 1.45 : 0.44,
+    ])
     cue('answer', [['flute', 0.47, notes]])
   }
   const blow = (i) => cue('reed', [breath(i)])
-  return { schedule, changeScore, cue, hush, chime, answer, blow }
+  return { schedule, changeScore, strikePalace, cue, hush, chime, answer, blow }
 }

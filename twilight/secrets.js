@@ -2,6 +2,7 @@ import * as T from 'three'
 import { camera, uniforms } from './render.js'
 import { butterfly, charm, pearl } from './relics.js'
 import { cue, replay } from './audio.js'
+import { palaceNotes } from './palace/invitation.js'
 import { marketNotes } from './market/trades.js'
 import { crane } from './crane.js'
 
@@ -114,6 +115,7 @@ const wanderings = {
 export const marketChoices = {}
 const discovered = new Set()
 export const sharedTea = () => discovered.has('skyTea')
+export const moonReturned = () => discovered.has('moonGuest')
 const book = document.querySelector('#book')
 const pages = document.querySelector('#pages')
 const entries = document.querySelector('#entries')
@@ -162,14 +164,17 @@ book.onclick = () => {
   writeBook(entries, memories)
   writeBook(islandNotes, wanderings)
   writeBook(document.querySelector('#market-notes'), marketNotes(marketChoices))
+  writeBook(document.querySelector('#palace-notes'), palaceNotes())
   book.classList.remove('new')
   document.querySelector('#replay-hint').hidden = !discovered.size
   pages.showModal()
-  pages.scrollTop = document.body.classList.contains('market')
-    ? document.querySelector('#market-title').offsetTop - 22
-    : document.body.classList.contains('island')
-      ? document.querySelector('#wander-title').offsetTop - 22
-      : 0
+  pages.scrollTop = document.body.classList.contains('palace')
+    ? document.querySelector('#palace-title').offsetTop - 22
+    : document.body.classList.contains('market')
+      ? document.querySelector('#market-title').offsetTop - 22
+      : document.body.classList.contains('island')
+        ? document.querySelector('#wander-title').offsetTop - 22
+        : 0
 }
 close.onclick = () => pages.close()
 export const reading = () => pages.open
@@ -181,7 +186,8 @@ export function discover(t) {
   if (!nearby || active) return false
   const key = nearby
   remember(key)
-  const pair = (key === 'jade' || key === 'gold') && discovered.has('jade') && discovered.has('gold')
+  const pair =
+    (key === 'jade' || key === 'gold') && discovered.has('jade') && discovered.has('gold')
   cue(pair ? 'pair' : key)
   active = {
     key,

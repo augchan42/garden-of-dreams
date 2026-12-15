@@ -11,6 +11,7 @@ import { playing, ring, sweep, lift } from './chimes.js'
 import { occupied, reading, marketChoices } from './secrets.js'
 import { voyage } from './voyage.js'
 import { visit } from './market/visit.js'
+import { palace } from './palace/visit.js'
 
 architecture()
 garden()
@@ -19,6 +20,11 @@ finish(view)
 const update = dream()
 const trip = voyage()
 const market = visit(marketChoices)
+const court = palace()
+const reflection = document.querySelector('#reflection')
+function excursion() {
+  return court.active ? court : market.active ? market : null
+}
 const gate = document.querySelector('#gate')
 const canvas = document.querySelector('canvas')
 const stick = document.querySelector('#stick')
@@ -60,9 +66,10 @@ function guide(on) {
       : 'Follow the path　→'
 }
 function toggle() {
-  if (market.active) {
+  const away = excursion()
+  if (away) {
     clearInput()
-    return market.leave()
+    return away.leave()
   }
   begin()
   if (trip.away) return trip.sailBack()
@@ -101,17 +108,20 @@ document.querySelector('#sail').onclick = () => {
   autoSail = true
   guide(true)
 }
-function enterMarket() {
-  if (reading() || playing || trip.away || occupied()) return
+function enter(area, bridge = false) {
+  if (excursion() || playing || trip.away || occupied()) return
   clearInput()
   dx = dz = 0
   sound()
-  market.enter()
+  area.enter(bridge)
 }
-gate.onclick = enterMarket
-document.querySelector('#night').onclick = enterMarket
+gate.onclick = () => enter(market)
+reflection.onclick = () => enter(court, true)
+document.querySelector('#night').onclick = () => enter(market)
+document.querySelector('#dive').onclick = () => enter(court)
 function use() {
-  if (market.active) return market.act()
+  const away = excursion()
+  if (away) return away.act()
   begin()
   if (!trip.act()) interact()
 }
@@ -128,7 +138,20 @@ addEventListener('keydown', (e) => {
     return
   }
   if (reading()) return
-  if (e.code === 'KeyN' && !gate.hidden) return enterMarket()
+  if (e.code === 'KeyN' && !gate.hidden) return enter(market)
+  if (e.code === 'KeyP' && !reflection.hidden) return enter(court, true)
+  if (court.active) {
+    if (e.code === 'Escape') {
+      clearInput()
+      return court.escape()
+    }
+    if (e.code === 'Backspace') {
+      e.preventDefault()
+      return court.undo()
+    }
+    if (e.code === 'KeyR') return court.alternate()
+    if (/^Digit[123]$/.test(e.code)) return court.input(Number(e.code.at(-1)) - 1)
+  }
   if (market.active) {
     if (e.code === 'Escape') {
       clearInput()
@@ -159,7 +182,7 @@ addEventListener('keydown', (e) => {
   if (movement.includes(e.code)) {
     e.preventDefault()
     begin()
-    if (!trip.away && !market.active) {
+    if (!trip.away && !excursion()) {
       autoSail = false
       guide(false)
     }
@@ -182,9 +205,9 @@ canvas.onpointerdown = (e) => {
   if (playing) return sweep(e)
   if (trip.listening) return trip.tap(e)
   const state = { id: e.pointerId, x: e.clientX, z: e.clientY }
-  if (market.active) tapStart = { ...state }
+  if (excursion()) tapStart = { ...state }
   if (e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.44) {
-    if (!trip.away && !market.active) {
+    if (!trip.away && !excursion()) {
       autoSail = false
       guide(false)
     }
@@ -196,11 +219,14 @@ canvas.onpointerdown = (e) => {
   } else look = state
 }
 canvas.onpointerup = (e) => {
-  if (tapStart?.id === e.pointerId && market.active) market.tap(e.clientX, e.clientY)
+  if (tapStart?.id === e.pointerId) excursion()?.tap(e.clientX, e.clientY)
   tapStart = null
 }
 canvas.onpointermove = (e) => {
-  if (tapStart?.id === e.pointerId && Math.hypot(tapStart.x - e.clientX, tapStart.z - e.clientY) > 7)
+  if (
+    tapStart?.id === e.pointerId &&
+    Math.hypot(tapStart.x - e.clientX, tapStart.z - e.clientY) > 7
+  )
     tapStart = null
   if (playing) {
     if (canvas.hasPointerCapture(e.pointerId)) sweep(e)
@@ -210,7 +236,7 @@ canvas.onpointermove = (e) => {
     const rate = e.pointerType === 'mouse' ? 0.004 : 0.006
     const du = (look.x - e.clientX) * rate,
       dv = (look.z - e.clientY) * rate
-    if (market.active) market.look(du, dv)
+    if (excursion()) excursion().look(du, dv)
     else if (trip.away) trip.look(du, dv)
     else {
       yaw += du
@@ -302,6 +328,7 @@ function walk(dt, { spin, sx, sz, fast }) {
 }
 export function advance(dt) {
   if (reading()) {
+    if (court.active) court.pause()
     keys.clear()
     dx = dz = 0
     return { x, z, index, clock, pause, following }
@@ -310,9 +337,18 @@ export function advance(dt) {
   const a = x,
     b = z
   const controls = input()
-  if (market.active) {
-    market.update(dt, controls)
-    return { x, z, index, clock, pause, following, market: market.mode }
+  const away = excursion()
+  if (away) {
+    away.update(dt, controls)
+    return {
+      x,
+      z,
+      index,
+      clock,
+      pause,
+      following,
+      [away === market ? 'market' : 'palace']: away.mode,
+    }
   }
   if (!occupied() && !playing && !trip.away) {
     if (following) follow(dt)
@@ -324,7 +360,8 @@ export function advance(dt) {
   const bob = Math.min(1, (length / Math.max(0.0001, dt)) * 0.48)
   const floor = ground(x, z) ?? 0.78
   const height = floor + 1.61 + Math.sin(clock * 1.38) * 0.009
-  if (Math.floor(last / Math.PI) !== Math.floor(stride / Math.PI)) foot(Math.cos(stride) * 0.23, floor)
+  if (Math.floor(last / Math.PI) !== Math.floor(stride / Math.PI))
+    foot(Math.cos(stride) * 0.23, floor)
   camera.position.set(x, height + Math.sin(2 * stride) * 0.021 * bob, z)
   camera.rotation.set(
     pitch + Math.sin(clock * 0.57) * 0.002,
@@ -335,6 +372,8 @@ export function advance(dt) {
   if (!trip.away) update(clock, following)
   trip.update(dt, clock, controls, autoSail)
   gate.hidden = trip.away || playing || occupied() || Math.hypot(x - 19, z + 10.9) > 3.03
+  reflection.hidden = trip.away || playing || occupied() || Math.hypot(x - 1.5, z + 6) > 2.915
+  view.uniforms.portal.value = reflection.hidden ? 0 : 0.791
   if (trip.away) {
     autoSail = false
     dx = dz = 0

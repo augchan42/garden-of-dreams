@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
+import { palaceWalk, palaceGate } from './palace-walk.mjs'
 import { marketWalk, marketGate } from './market-walk.mjs'
 import { crossing } from './crossing.mjs'
 
@@ -53,10 +54,14 @@ try {
     const state = await page.evaluate((t) => window.sim(t), seconds)
     await page.waitForTimeout(350)
     console.log(name, state.index, state.x.toFixed(2), state.z.toFixed(2), state.following)
-    await page.screenshot({ path: 'captures/' + name + '.jpg', quality: 95, animations: 'disabled' })
+    await page.screenshot({
+      path: 'captures/' + name + '.jpg',
+      quality: 95,
+      animations: 'disabled',
+    })
     return state
   }
-  if (!process.argv.includes('--market')) {
+  if (!process.argv.includes('--market') && !process.argv.includes('--palace')) {
     await loadGarden()
     await shot('opening', 1)
     await page.evaluate(() => document.body.classList.add('playing'))
@@ -166,13 +171,25 @@ try {
     await loadGarden()
     await crossing(page, shot)
   }
-  await loadGarden()
-  await marketWalk(page, shot)
-  await loadGarden()
-  await marketGate(page, shot)
-  if (process.argv.includes('--portrait')) {
+  if (!process.argv.includes('--palace')) {
     await loadGarden()
-    await marketWalk(page, shot, true)
+    await marketWalk(page, shot)
+    await loadGarden()
+    await marketGate(page, shot)
+    if (process.argv.includes('--portrait')) {
+      await loadGarden()
+      await marketWalk(page, shot, true)
+    }
+  }
+  if (!process.argv.includes('--market')) {
+    await loadGarden()
+    await palaceWalk(page, shot)
+    await loadGarden()
+    await palaceGate(page, shot)
+    if (process.argv.includes('--portrait')) {
+      await loadGarden()
+      await palaceWalk(page, shot, true)
+    }
   }
   assert.deepEqual(errors, [])
 } finally {

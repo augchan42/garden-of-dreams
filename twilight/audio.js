@@ -5,15 +5,26 @@ import { ensemble, loadNotes } from './ensemble.js'
 const button = document.querySelector('#sound')
 let ctx, master, music, noise, water, timer, suspendTimer
 export let enabled = false
-let inMarket = false
+let place = 'garden'
 const arrangements = {}
 
-export function marketMusic(on) {
+export function changeMusic(room) {
   quietChimes()
-  inMarket = on
+  place = room
   teaSound(null)
-  music?.changeScore(on)
+  music?.changeScore(place)
   pump()
+}
+export function palaceStroke(i) {
+  if (enabled && !document.hidden) music?.strikePalace(i)
+}
+export function playMusic(key, phrase, offset = 0) {
+  if (phrase) arrangements[key] = phrase
+  if (!enabled || document.hidden || !music) return
+  music.cue(key, arrangements[key], offset)
+  // Let the scene catch up if a long frame drops part of the beat.
+  const origin = ctx.currentTime + 0.025 - offset
+  return () => ctx.currentTime - origin
 }
 export function teaSound(memory) {
   if (!water) return
@@ -65,7 +76,7 @@ function start() {
   loadNotes(ctx)
     .then((notes) => {
       music = ensemble(ctx, master, notes)
-      if (inMarket) music.changeScore(true)
+      if (place !== 'garden') music.changeScore(place)
       pump()
     })
     .catch((error) => console.warn('Music unavailable', error))
