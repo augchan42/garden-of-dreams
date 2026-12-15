@@ -19,7 +19,7 @@ test('each opening choice has one indexed area guide with the current label', ()
     const file = id + '.md'
     const rows = index.split('\n').filter((line) => line.includes('](areas/' + file + ')'))
     assert.equal(rows.length, 1, 'Index ' + file + ' exactly once')
-    const label = text.replace(/\s*→$/, '').trim()
+    const label = text.trim().replace(/\s*→$/, '')
     assert.equal(rows[0].split('|')[2]?.trim(), label, 'Update the opening label for ' + file)
     assert.ok(read('docs/areas/' + file).includes('**' + label + '**'), 'Update ' + file)
     return file
@@ -45,6 +45,9 @@ test('agents can reach every web guide from the index and follow its local links
   }
   for (const entry of ['../README.md', '../AGENTS.md', 'README.md']) {
     const target = entry.startsWith('../') ? 'twilight/docs/README.md' : 'docs/README.md'
-    assert.ok(read(entry).includes('](' + target + ')'), entry + ' needs a link to the web game index')
+    assert.ok(
+      read(entry).includes('](' + target + ')'),
+      entry + ' needs a link to the web game index',
+    )
   }
 })

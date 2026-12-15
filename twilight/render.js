@@ -26,6 +26,7 @@ export const uniforms = {
   reflected: { value: 0 },
   dream: { value: 0 },
   splash: { value: -1 },
+  portal: { value: 0 },
   sea: { value: -1 },
   below: { value: 0 },
   fish: { value: submerged.texture },
@@ -158,7 +159,7 @@ void main(){
 varying vec3 p;
 uniform vec2 resolution;
 uniform sampler2D reflection;
-uniform float splash;
+uniform float splash,portal;
 uniform vec4 wake;
 uniform float sea;
 uniform sampler2D fish;
@@ -212,6 +213,19 @@ void main(){
  float glint=abs(normalize(v).x+.16);
  col+=vec3(1.,.7,.49)*exp(-glint*16.)*smoothstep(.22,.48,w+wave*.16)*.81;
  col=mix(col,vec3(.39,.54,.63),smoothstep(16.,69.,dist)*.74);
+ if(portal>.001){
+   vec2 q=p.xz-vec2(1.5,-1.04);
+   q+=.084*vec2(w,wave+.51*ripple);
+   float r=length(q);
+   float a=atan(q.y,q.x);
+   float moon=1.-smoothstep(.846,.867,r);
+   float halo=exp(-abs(r-.857)*2.73);
+   float peak=exp(-abs(r-1.28-.12*sin(a*8.+time*.42))*56.);
+   float ring=exp(-abs(r-1.527)*62.)+.63*exp(-abs(r-1.59)*78.);
+   float band=1.-smoothstep(.02,.039,abs(fract(1.77*r-time*.8)-.5));
+   col=mix(col,vec3(.995,.819,.541)+.126*w,moon*portal);
+   col+=portal*(vec3(.811,.631,.246)*halo+vec3(.113,.816,.867)*(peak+ring+.164*band*(1.-smoothstep(1.,3.,r))));
+ }
  gl_FragColor=vec4(col,1.);
 }`,
   ),
@@ -248,7 +262,8 @@ quad.frustumCulled = false
 post.add(quad)
 let quality = 1
 function resize() {
-  const scale = Math.min(devicePixelRatio, Math.sqrt(2200000 / (innerWidth * innerHeight))) * quality
+  const scale =
+    Math.min(devicePixelRatio, Math.sqrt(2200000 / (innerWidth * innerHeight))) * quality
   const w = Math.round(innerWidth * scale),
     h = Math.round(innerHeight * scale)
   renderer.setSize(w, h, false)
@@ -270,7 +285,7 @@ export function setVenue(next) {
 }
 export function render(t) {
   const world = venue?.scene ?? scene
-  const surface = venue?.pavement ?? water
+  const surface = venue ? venue.pavement : water
   uniforms.time.value = t
   // Only the Kun swims below the surface. Distort that layer with
   // the same wave field that bends the reflection above it.
@@ -286,16 +301,19 @@ export function render(t) {
     uniforms.below.value = 0
     camera.layers.set(0)
   }
-  mirror.copy(camera)
-  mirror.position.y *= -1
-  mirror.rotation.x *= -1
-  mirror.rotation.z *= -1
-  uniforms.reflected.value = 1
-  surface.visible = false
-  renderer.setRenderTarget(waterView)
-  renderer.render(world, mirror)
-  uniforms.reflected.value = 0
-  surface.visible = true
+  // A submerged courtyard has no planar reflection.
+  if (surface) {
+    mirror.copy(camera)
+    mirror.position.y *= -1
+    mirror.rotation.x *= -1
+    mirror.rotation.z *= -1
+    uniforms.reflected.value = 1
+    surface.visible = false
+    renderer.setRenderTarget(waterView)
+    renderer.render(world, mirror)
+    uniforms.reflected.value = 0
+    surface.visible = true
+  }
   renderer.setRenderTarget(frame)
   renderer.render(world, camera)
   renderer.setRenderTarget(null)

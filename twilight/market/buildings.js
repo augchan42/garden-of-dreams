@@ -1,4 +1,4 @@
-import * as T from 'three'
+export { sign } from '../carving.js'
 import { Paint, group, halos } from './art.js'
 import { paper, red, amber } from './lanterns.js'
 import { tint } from '../paint.js'
@@ -9,35 +9,6 @@ export const lacquer = 0x9b3028,
   brass = 0xe59843
 const slate = 0x25334e,
   jade = 0x27656a
-
-export function sign(parent, text, x, y, z, w, h, yaw = 0, vertical = true, bright = false) {
-  const canvas = document.createElement('canvas')
-  canvas.width = vertical ? 192 : 192 * text.length
-  canvas.height = vertical ? 192 * text.length : 192
-  const ctx = canvas.getContext('2d')
-  ctx.fillStyle = bright ? '#ffcb78' : '#401528'
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.strokeStyle = bright ? '#943422' : '#fdac5b'
-  for (const m of [5, 12]) {
-    ctx.lineWidth = m === 5 ? 5 : 2
-    ctx.strokeRect(m, m, canvas.width - 2 * m, canvas.height - 2 * m)
-  }
-  ctx.fillStyle = bright ? '#6c201e' : '#ffe0a0'
-  ctx.font = '134px "Kaiti TC","STKaiti","KaiTi","Songti TC",serif'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  for (const [i, c] of [...text].entries())
-    ctx.fillText(c, 96 + (vertical ? 0 : i * 192), 101 + (vertical ? i * 192 : 0))
-  const map = new T.CanvasTexture(canvas)
-  map.anisotropy = 4
-  const plaque = new T.Mesh(
-    new T.PlaneGeometry(w, h),
-    new T.MeshBasicMaterial({ map, side: T.DoubleSide }),
-  )
-  plaque.position.set(x, y, z)
-  plaque.rotation.y = yaw
-  parent.add(plaque)
-}
 
 export function roof(p, x, y, z, w, d, high, detail = true) {
   // Build the four slopes from a short ridge down to flared eaves.

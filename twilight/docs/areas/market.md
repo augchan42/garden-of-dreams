@@ -24,6 +24,6 @@ Try leaving an offer with Escape, opening the book mid-trip, muting with M and l
 - [Input](../../main.js), [bamboo gate](../../architecture.js), [trip state](../../market/visit.js) and [offers and book entries](../../market/trades.js)
 - [Street](../../market/street.js), [houses](../../market/buildings.js), [counters](../../market/counter.js), [stage and teahouse](../../market/stage.js)
 - [Foxes](../../market/fox.js), [capybaras](../../market/bath.js), [red pandas](../../market/panda.js) and [lanterns](../../market/lanterns.js)
-- [Geometry](../../market/art.js), [sky and paving](../../market/night.js), [rooftop effects](../../market/wishes.js) and [return to the garden](../../dream.js)
+- [Shared geometry](../../carving.js), [market materials](../../market/art.js), [sky and paving](../../market/night.js), [rooftop effects](../../market/wishes.js) and [return to the garden](../../dream.js)
 - [Score](../../market/score.js) and [choice tests](../../market.test.js)
 - [Walkthrough](../../market-walk.mjs), [audio check](../../listen.mjs) and [mixer](../../ensemble.js)

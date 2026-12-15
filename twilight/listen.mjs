@@ -20,12 +20,20 @@ try {
     async (tour) => {
       const { loadNotes, ensemble } = await import('/ensemble.js')
       const { duration, northernTheme } = await import('/score.js')
+      const { courtDuration, fourSeas } = await import('/palace/score.js')
       const { marketDuration, nineShadows, tradeTheme } = await import('/market/score.js')
       const rate = 44100
-      const seconds = tour === 'market' ? marketDuration + 6 : tour === 'island' ? 96 : duration + 6
+      const seconds =
+        tour === 'palace'
+          ? courtDuration + 6
+          : tour === 'market'
+            ? marketDuration + 6
+            : tour === 'island'
+              ? 96
+              : duration + 6
       const ctx = new OfflineAudioContext(2, seconds * rate, rate)
       const band = ensemble(ctx, ctx.destination, await loadNotes(ctx))
-      if (tour === 'market') band.changeScore(true)
+      if (tour === 'market' || tour === 'palace') band.changeScore(tour)
       band.schedule(0, seconds)
       if (tour) {
         // Each route has its own listening pass so no call cuts the next one short.
@@ -55,6 +63,18 @@ try {
           [123, 'gold'],
           [132, 'chimes'],
         ]
+        const invitation = [0, 1, 2, 0]
+        const palace = [
+          [1.54, 'tide'],
+          [12.72, 'jelly'],
+          [23.92, 'carp'],
+          [37.5, 0],
+          [38.25, 1],
+          [39.75, 0],
+          [42, 'fourSeas'],
+          [69.35, 'procession'],
+          [93.81, 'moonGuest'],
+        ]
         const market = [
           [11.5, 'moon'],
           [17.7, 'bath'],
@@ -65,9 +85,17 @@ try {
           [71.68, 'skyTea'],
         ]
         const choices = { moon: 0, dream: 1, memory: 0 }
-        for (const [at, name] of tour === 'market' ? market : tour === 'island' ? island : garden) {
+        for (const [at, name] of tour === 'palace'
+          ? palace
+          : tour === 'market'
+            ? market
+            : tour === 'island'
+              ? island
+              : garden) {
           ctx.suspend(at).then(() => {
-            if (name === 'chimes') {
+            if (name === 'fourSeas') band.cue(name, fourSeas(invitation).phrase)
+            else if (tour === 'palace' && typeof name === 'number') band.strikePalace(name)
+            else if (name === 'chimes') {
               band.chime(69, 0.1)
               band.answer([66, 69, 71, 74])
             } else if (name === 'peng') band.cue(name, northernTheme([1, 0, 2]))
@@ -105,13 +133,15 @@ try {
         await window.save(btoa(String.fromCharCode(...bytes.subarray(i, i + 32768))))
       return { peak, low, high, width: Math.sqrt(width / l.length) }
     },
-    process.argv.includes('--market')
-      ? 'market'
-      : process.argv.includes('--island')
-        ? 'island'
-        : process.argv.includes('--cues')
-          ? 'garden'
-          : null,
+    process.argv.includes('--palace')
+      ? 'palace'
+      : process.argv.includes('--market')
+        ? 'market'
+        : process.argv.includes('--island')
+          ? 'island'
+          : process.argv.includes('--cues')
+            ? 'garden'
+            : null,
   )
   console.log({ peak, low, high, width })
   const pcm = Buffer.concat(chunks)
@@ -130,11 +160,13 @@ try {
   header.writeUInt32LE(pcm.length, 40)
   await mkdir('captures', { recursive: true })
   await writeFile(
-    process.argv.includes('--market')
-      ? 'captures/market.wav'
-      : process.argv.includes('--island')
-        ? 'captures/island.wav'
-        : 'captures/garden.wav',
+    process.argv.includes('--palace')
+      ? 'captures/palace.wav'
+      : process.argv.includes('--market')
+        ? 'captures/market.wav'
+        : process.argv.includes('--island')
+          ? 'captures/island.wav'
+          : 'captures/garden.wav',
     Buffer.concat([header, pcm]),
   )
   assert.ok(peak < 0.96 && peak > 0.2, 'check headroom')

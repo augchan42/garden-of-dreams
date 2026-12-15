@@ -22,6 +22,9 @@
       <button id="tour" data-world="garden" title="Guided walk (G)">Follow the path　→</button>
       <button id="sail" data-world="island">Sail in a gourd　→</button>
       <button id="night" data-world="market">Visit the fox market　→</button>
+      <button id="dive" data-world="palace" title="Dragon King’s Crystal Palace">
+        Dive to the palace　→
+      </button>
     </div>
     <div id="guide">
       <span class="desktop">W A S D &nbsp; to walk &emsp; Drag to look &emsp; Shift to run</span
@@ -40,7 +43,12 @@
         <path class="mute" d="M4 28L28 4" />
       </svg>
     </button>
-    <button id="book" title="Garden notes (B)" aria-label="Open garden notes" aria-haspopup="dialog">
+    <button
+      id="book"
+      title="Garden notes (B)"
+      aria-label="Open garden notes"
+      aria-haspopup="dialog"
+    >
       <svg
         viewBox="0 0 32 32"
         width="24"
@@ -59,8 +67,8 @@
       <div class="eyebrow" lang="zh-Hant">紅 樓 夢</div>
       <h2 id="notes-title">Garden notes</h2>
       <p>
-        There are traces of <i>Dream of the Red Chamber</i> along the path. When a prompt appears, tap
-        it or press E. You can do this during the guided walk.
+        There are traces of <i>Dream of the Red Chamber</i> along the path. When a prompt appears,
+        tap it or press E. You can do this during the guided walk.
       </p>
       <p id="replay-hint" hidden>Tap a red seal to hear its music.</p>
       <div id="entries" class="notes"></div>
@@ -75,10 +83,39 @@
         story. Enter at the bamboo grove or from the opening screen.
       </p>
       <div id="market-notes" class="notes"></div>
+      <div id="palace-title" class="eyebrow" lang="zh-Hant">東 海 龍 宮</div>
+      <h2>Dragon King’s Crystal Palace</h2>
+      <p>
+        In chapter 3 of <i>Journey to the West</i>, a bell and drum call the kings of the four seas.
+        We imagined a banquet, a turtle orchestra and a guest who lives in the moon bridge’s
+        reflection.
+      </p>
+      <div id="palace-notes" class="notes"></div>
     </dialog>
     <div id="verse" role="status"></div>
     <button id="action" hidden></button>
     <button id="gate" hidden>Enter the fox market<span class="desktop">　N</span></button>
+    <button id="reflection" hidden>Dive to the palace<span class="desktop">　P</span></button>
+    <button id="again" hidden></button>
+    <section id="signal" aria-label="Compose a four-beat invitation" hidden>
+      <div class="bar">
+        <ol id="beats" aria-live="polite">
+          <li></li>
+          <li></li>
+          <li></li>
+          <li></li>
+        </ol>
+        <button id="undo" title="Undo the last beat (Backspace)">Undo</button>
+        <button id="lower-baton" aria-label="Step away from the orchestra" title="Step away (Esc)">
+          ×
+        </button>
+      </div>
+      <div id="instruments">
+        <button><span class="desktop">1　</span>Bell</button>
+        <button><span class="desktop">2　</span>Drum</button>
+        <button><span class="desktop">3　</span>Rest</button>
+      </div>
+    </section>
     <section id="dialogue" aria-labelledby="speaker" hidden>
       <button id="step-away" aria-label="Step away">×</button>
       <h2 id="speaker"></h2>

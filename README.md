@@ -8,6 +8,8 @@ Choose **Sail in a gourd** for an island journey drawn from the first two Inner 
 
 Choose **Visit the fox market** to trade with three foxes. Visit the capybaras, hear the music your trades made and join a red panda for tea above the roofs.
 
+Choose **Dive to the palace** to meet the Dragon King. Wake Pearl in her shell, feed a carp and give the turtle orchestra four beats. You can also dive from the moon bridge with **P**.
+
 [![The path from the pavilion across the lotus pond](twilight/comparison/desktop.jpg)](https://8bitoracle.com/garden-of-dreams-play/twilight-v1/index.html)
 
 ## Develop the Three.js garden
