@@ -2,6 +2,7 @@ import * as T from 'three'
 import { camera, uniforms } from './render.js'
 import { butterfly, charm, pearl } from './relics.js'
 import { cue, replay } from './audio.js'
+import { marketNotes } from './market/trades.js'
 import { crane } from './crane.js'
 
 // Each object has a visible position and a nearby stretch of path where the player can examine it.
@@ -110,7 +111,9 @@ const wanderings = {
     note: 'Ziyou asks about the piping of the earth. His teacher describes wind in the hollows of the mountains and the holes of great trees. A single gust makes ten thousand different sounds.',
   },
 }
+export const marketChoices = {}
 const discovered = new Set()
+export const sharedTea = () => discovered.has('skyTea')
 const book = document.querySelector('#book')
 const pages = document.querySelector('#pages')
 const entries = document.querySelector('#entries')
@@ -145,7 +148,7 @@ function writeBook(container, collection) {
     const text = document.createElement('div')
     if (found) {
       const title = document.createElement('h3')
-      title.textContent = m.title + '  ·  Ch. ' + m.chapter
+      title.textContent = m.chapter ? m.title + '  ·  Ch. ' + m.chapter : m.title
       text.append(title)
     }
     const detail = document.createElement('p')
@@ -158,12 +161,15 @@ function writeBook(container, collection) {
 book.onclick = () => {
   writeBook(entries, memories)
   writeBook(islandNotes, wanderings)
+  writeBook(document.querySelector('#market-notes'), marketNotes(marketChoices))
   book.classList.remove('new')
   document.querySelector('#replay-hint').hidden = !discovered.size
   pages.showModal()
-  pages.scrollTop = document.body.classList.contains('island')
-    ? document.querySelector('#wander-title').offsetTop - 22
-    : 0
+  pages.scrollTop = document.body.classList.contains('market')
+    ? document.querySelector('#market-title').offsetTop - 22
+    : document.body.classList.contains('island')
+      ? document.querySelector('#wander-title').offsetTop - 22
+      : 0
 }
 close.onclick = () => pages.close()
 export const reading = () => pages.open

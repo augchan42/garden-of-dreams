@@ -126,20 +126,20 @@ score.sort((a, b) => a.at - b.at)
 
 // Schedule from the audio clock. Late callbacks skip missed attacks instead
 // of playing them all at once when a busy frame finally completes.
-export function transport(start, play) {
+export function transport(start, play, events = score, period = duration) {
   let index = 0
   return (now, ahead = 0.65) => {
-    if (now > start + duration) {
-      start += Math.floor((now - start) / duration) * duration
+    if (now > start + period) {
+      start += Math.floor((now - start) / period) * period
       index = 0
     }
-    while (start + score[index].at < now + ahead) {
-      const note = score[index++]
+    while (start + events[index].at < now + ahead) {
+      const note = events[index++]
       const at = start + note.at
       if (at >= now) play(note, at)
-      if (index === score.length) {
+      if (index === events.length) {
         index = 0
-        start += duration
+        start += period
       }
     }
   }

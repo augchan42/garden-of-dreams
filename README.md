@@ -6,11 +6,13 @@ Walk through Grand View Garden from *Dream of the Red Chamber*. Choose **Follow 
 
 Choose **Sail in a gourd** for an island journey drawn from the first two Inner Chapters of the *Zhuangzi*. Rest beneath the crooked tree to fly as a butterfly. Play all three hollows in the stone and follow the wind. Your notes become part of the music.
 
+Choose **Visit the fox market** to trade with three foxes. Visit the capybaras, hear the music your trades made and join a red panda for tea above the roofs.
+
 [![The path from the pavilion across the lotus pond](twilight/comparison/desktop.jpg)](https://8bitoracle.com/garden-of-dreams-play/twilight-v1/index.html)
 
 ## Develop the Three.js garden
 
-The active project is in [twilight/](twilight/). It runs in a WebGL 2 browser and generates its scenery and sound locally. Use Node.js 22. For a small checkout that skips the archived art assets, start with these commands.
+Start with the [web game index](twilight/docs/README.md) for playable areas, design decisions and proposals. The active project is in [twilight/](twilight/). It runs in a WebGL 2 browser and generates its scenery and sound locally. Use Node.js 22. For a small checkout that skips the archived art assets, start with these commands.
 
 ```sh
 GIT_LFS_SKIP_SMUDGE=1 git clone --filter=blob:none --sparse https://github.com/augchan42/garden-of-dreams.git

@@ -1,9 +1,29 @@
+import { nineShadows, tradeTheme } from './market/score.js'
 import { northernTheme } from './score.js'
 import { ensemble, loadNotes } from './ensemble.js'
 
 const button = document.querySelector('#sound')
 let ctx, master, music, noise, water, timer, suspendTimer
 export let enabled = false
+let inMarket = false
+const arrangements = {}
+
+export function marketMusic(on) {
+  quietChimes()
+  inMarket = on
+  teaSound(null)
+  music?.changeScore(on)
+  pump()
+}
+export function teaSound(memory) {
+  if (!water) return
+  water.setTargetAtTime(memory === 0 ? 0.202 : 0.032, ctx.currentTime, 0.73)
+  if (memory === 1) cue('kettle')
+}
+export function tradeMusic(key, choice) {
+  arrangements[key] = key === 'shadows' ? nineShadows(choice) : tradeTheme(key, choice)
+  cue(key)
+}
 
 function rustle(hz, gain, pan, at, length) {
   const source = ctx.createBufferSource()
@@ -45,6 +65,7 @@ function start() {
   loadNotes(ctx)
     .then((notes) => {
       music = ensemble(ctx, master, notes)
+      if (inMarket) music.changeScore(true)
       pump()
     })
     .catch((error) => console.warn('Music unavailable', error))
@@ -148,12 +169,12 @@ export function playFlight(order) {
 
 export function replay(name) {
   if (!enabled) sound(true)
-  music?.cue(name, name === 'peng' ? lastFlight : undefined)
+  music?.cue(name, name === 'peng' ? lastFlight : arrangements[name])
 }
 
 export function cue(name) {
   if (!enabled || document.hidden) return
-  music?.cue(name)
+  music?.cue(name, arrangements[name])
   if (name === 'crane') {
     const at = ctx.currentTime + 1.1
     rustle(490, 0.86, -0.07, at, 0.4)

@@ -1,3 +1,4 @@
+import { marketCalls, marketDuration, marketScore } from './market/score.js'
 import samples from './instruments.mp3?inline'
 import { transport, gusts, reeds } from './score.js'
 
@@ -44,6 +45,7 @@ const breath = (i, t = 0, length = 1.32) => [
 ]
 // prettier-ignore
 const calls = {
+  ...marketCalls,
   gourd: [['harp', -.35, [[0,50,2.8],[.38,57,2.23],[.8,64,1.52],[3.1,47,2.7],[3.46,54,2],[3.8,62,1.88],[6.14,43,2.5],[6.58,50,2.2],[7,59,1.6],[9.12,50,2.85],[9.57,57,2]]],
     ['zither', .25, [[.82,66,1.4],[1.58,69,.6],[1.97,71,2,2],[3.16,69,.7],[3.88,66,1.1],[4.69,62,1.8]]],
     ['flute', -.07, [[5.25,64,.68],[6.04,66,.74,2],[6.87,69,.38],[7.25,71,.97],[8.32,69,.63],[9.04,74,2.7,2]]]],
@@ -104,10 +106,38 @@ export function ensemble(ctx, output, recording) {
     node.connect(reverb)
     return node
   }
-  const lead = stage()
-  const backing = stage()
+  let lead, backing, scheduleNotes
+  // Model the resonances of a small hollow wood block. Pitch the lower
+  // block down for the pulse and leave room for the plucked melody.
+  function knock(at, to, pitch, length, gain, pan) {
+    const panner = ctx.createStereoPanner()
+    panner.pan.value = pan
+    panner.connect(to)
+    for (const [ratio, level] of [
+      [1, 1],
+      [2.61, 0.34],
+      [4.1, 0.13],
+    ]) {
+      const osc = ctx.createOscillator()
+      const hz = 440 * 2 ** ((pitch - 69) / 12) * ratio
+      osc.frequency.setValueAtTime(hz * 1.13, at)
+      osc.frequency.exponentialRampToValueAtTime(hz, at + 0.017)
+      const amp = bus(panner)
+      amp.gain.setValueAtTime(0, at)
+      amp.gain.linearRampToValueAtTime(gain * level * 2.05, at + 0.002)
+      amp.gain.exponentialRampToValueAtTime(0.00001, at + length / Math.sqrt(ratio))
+      osc.connect(amp)
+      osc.start(at)
+      osc.stop(at + length)
+    }
+  }
 
   function play({ voice, pitch, length, gain, pan, scoop = 0 }, at, to) {
+    if (voice === 'wood') return knock(at, to, pitch, length, gain, pan)
+    const short = voice === 'lute'
+    const bowed = voice === 'bow'
+    if (short) voice = 'zither'
+    if (bowed) voice = 'violin'
     if (voice === 'zither') gain *= 1 - 0.24 * Math.max(0, Math.min(1, (pitch - 66) / 12))
     const src = ctx.createBufferSource()
     const slot = instruments[voice].reduce((a, b) =>
@@ -116,23 +146,27 @@ export function ensemble(ctx, output, recording) {
     const rate = 2 ** ((pitch - slot.pitch) / 12)
     const plucked = voice === 'zither' || voice === 'harp'
     const flute = voice === 'flute'
-    const attack = plucked ? 0.004 : flute ? 0.055 : 0.52
-    const life = Math.min(length + (plucked ? 0.57 : flute ? 0.16 : 0.44), 3.87 / rate)
+    const attack = plucked ? 0.004 : flute ? 0.055 : bowed ? 0.12 : 0.52
+    const life = Math.min(length + (short ? 0.16 : plucked ? 0.57 : flute ? 0.16 : 0.44), 3.87 / rate)
     const end = at + life
     src.buffer = recording
     src.playbackRate.value = rate
     if (scoop) {
       src.detune.setValueAtTime(-100 * scoop, at)
-      src.detune.linearRampToValueAtTime(0, at + (flute ? 0.094 : 0.185))
+      src.detune.linearRampToValueAtTime(0, at + (flute || short ? 0.094 : 0.185))
     }
     const panner = ctx.createStereoPanner()
     panner.pan.value = pan
+    if (bowed) {
+      for (let t = 0.22; t < life; t += 0.093)
+        src.detune.linearRampToValueAtTime(14 * Math.sin(t * 33.78 - 6), at + t)
+    }
     const amp = bus(panner)
     const env = amp.gain
     env.setValueAtTime(0, at)
     env.linearRampToValueAtTime(gain, at + attack)
     env.linearRampToValueAtTime(
-      gain * (plucked ? 0.52 : 0.88),
+      gain * (short ? 0.29 : plucked ? 0.52 : 0.88),
       end - Math.min(life * 0.35, plucked ? 0.39 : flute ? 0.18 : 0.75),
     )
     env.linearRampToValueAtTime(0, end)
@@ -141,12 +175,30 @@ export function ensemble(ctx, output, recording) {
     src.start(at, slot.start)
     src.stop(end)
   }
-  const schedule = transport(ctx.currentTime + 0.06, (note, at) => {
-    const solo = note.voice === 'flute' || note.voice === 'zither'
-    play(note, at, solo ? lead : backing)
-  })
-
   let lastCall
+  function changeScore(market) {
+    const now = ctx.currentTime
+    // Notes already scheduled on the audio clock must fade with their old bus.
+    for (const node of [lead, backing, lastCall]) {
+      if (!node) continue
+      node.gain.cancelScheduledValues(now)
+      node.gain.setTargetAtTime(0, now, 0.095)
+    }
+    lastCall = null
+    lead = stage()
+    backing = stage()
+    scheduleNotes = transport(
+      now + 0.06,
+      (note, at) => {
+        const solo = ['flute', 'zither', 'lute', 'bow'].includes(note.voice)
+        play(note, at, solo ? lead : backing)
+      },
+      market ? marketScore : undefined,
+      market ? marketDuration : undefined,
+    )
+  }
+  changeScore(false)
+  const schedule = (...args) => scheduleNotes(...args)
   function cue(key, phrase = calls[key]) {
     const at = ctx.currentTime + 0.025
     // A new interaction can interrupt a call, even when replaying from the book.
@@ -166,7 +218,7 @@ export function ensemble(ctx, output, recording) {
     }
     for (const [node, amount] of [
       [lead, 0.09],
-      [backing, key === 'peng' ? 0.06 : tail > 8 ? 0.38 : 0.65],
+      [backing, key === 'peng' || key === 'shadows' ? 0.06 : tail > 8 ? 0.38 : 0.65],
     ]) {
       node.gain.cancelScheduledValues(at)
       node.gain.setTargetAtTime(amount, at, 0.081)
@@ -214,5 +266,5 @@ export function ensemble(ctx, output, recording) {
     cue('answer', [['flute', 0.47, notes]])
   }
   const blow = (i) => cue('reed', [breath(i)])
-  return { schedule, cue, hush, chime, answer, blow }
+  return { schedule, changeScore, cue, hush, chime, answer, blow }
 }
