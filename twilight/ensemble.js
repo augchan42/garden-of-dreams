@@ -105,16 +105,20 @@ export function ensemble(ctx, output, recording) {
   const warmth = ctx.createBiquadFilter()
   warmth.frequency.value = 4200
   reverb.connect(warmth).connect(bus(mix, 0.61))
+  // Keep the voice level independent of all three scores and their cues.
+  const score = bus(mix)
   const stage = () => {
-    const node = bus(mix)
+    const node = bus(score)
     node.connect(reverb)
     return node
   }
-  // Speech gets a little room sound and the shared compressor. It must
-  // never replace a discovery, or turn down the melody like a music cue.
+  // The room sound continues through speech. A recording briefly softens
+  // the dry instruments without changing a discovery's own volume automation.
   const voiceBus = bus(mix)
   voiceBus.connect(bus(reverb, 0.213))
-  const voices = dialogue(ctx, voiceBus)
+  const voices = dialogue(ctx, voiceBus, (speaking) => {
+    score.gain.setTargetAtTime(speaking ? 0.54 : 1, ctx.currentTime, speaking ? 0.04 : 0.21)
+  })
   let lead, backing, scheduleNotes
   // Model the resonances of a small hollow wood block. Pitch the lower
   // block down for the pulse and leave room for the plucked melody.

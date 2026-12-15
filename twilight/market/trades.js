@@ -82,6 +82,10 @@ export const stalls = [
     ],
   },
 ]
+export function offerQuestion(stall, choice) {
+  const offer = stall.offers[choice]
+  return offer ? '“You have ' + offer.name + '. Have you come for an exchange?”' : stall.ask
+}
 export const stage = { key: 'shadows', z: -9.55, side: 0, goods: 'The nine shadows' }
 export const bathStop = { key: 'bath', side: 1, z: 6.5, goods: 'Visit the capybaras' }
 export const stops = [...stalls, bathStop, stage]

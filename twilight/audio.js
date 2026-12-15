@@ -1,6 +1,9 @@
 import { nineShadows, tradeTheme } from './market/score.js'
 import { northernTheme } from './score.js'
 import { ensemble, loadNotes } from './ensemble.js'
+import { recording } from './voices/timing.js'
+import { mountCaptions } from './voices/captions.js'
+import { recordings } from './voices/recordings.js'
 
 const button = document.querySelector('#sound')
 let ctx, master, music, noise, water, timer, suspendTimer
@@ -8,16 +11,44 @@ export let enabled = false
 let place = 'garden'
 const arrangements = {}
 
-// A speaker may be selected while the sample bank is still decoding.
-let pendingLine
-export function speak(id, words) {
-  if (!enabled || document.hidden) return
-  if (music) music.voices.speak(id, words)
-  else pendingLine = { id, words }
-}
-export function quietSpeech() {
+let loadClip, pendingLine, caption
+
+// The book and mute stop playback. Only a scene or dialogue change
+// dismisses the words and replay control.
+export function stopSpeech() {
   pendingLine = undefined
   music?.voices.stop()
+  caption?.draw(null)
+}
+export function quietSpeech() {
+  stopSpeech()
+  caption?.remove()
+  caption = undefined
+}
+export function speak(id, words, target) {
+  const take = recording(id, words)
+  async function play() {
+    stopSpeech()
+    if (!enabled || document.hidden) return
+    const request = { play }
+    pendingLine = request
+    if (!music) return
+    const clip = take ? await loadClip(take) : undefined
+    // The player may have answered, replayed or walked away during decode.
+    if (pendingLine !== request) return
+    pendingLine = undefined
+    music.voices.speak(id, words, clip)
+  }
+  if (take && target) {
+    caption = mountCaptions(target, take, () => {
+      if (!enabled) sound(true)
+      play()
+    })
+  }
+  play()
+}
+export function updateCaptions() {
+  caption?.draw(music?.voices.elapsed() ?? null)
 }
 export function speaking(id) {
   return music?.voices.opening(id) ?? 0
@@ -75,6 +106,7 @@ function rustle(hz, gain, pan, at, length) {
 
 function start() {
   ctx = new AudioContext()
+  loadClip = recordings(ctx)
   master = ctx.createGain()
   master.gain.value = 0
   master.connect(ctx.destination)
@@ -92,10 +124,7 @@ function start() {
     .then((notes) => {
       music = ensemble(ctx, master, notes)
       if (place !== 'garden') music.changeScore(place)
-      if (pendingLine) {
-        speak(pendingLine.id, pendingLine.words)
-        pendingLine = undefined
-      }
+      pendingLine?.play()
       pump()
     })
     .catch((error) => console.warn('Music unavailable', error))
@@ -110,7 +139,7 @@ function sync() {
   clearTimeout(suspendTimer)
   clearInterval(timer)
   const audible = enabled && !document.hidden
-  if (!audible) quietSpeech()
+  if (!audible) stopSpeech()
   master.gain.cancelScheduledValues(ctx.currentTime)
   master.gain.setTargetAtTime(audible ? 1 : 0, ctx.currentTime, audible ? 0.045 : 0.012)
   if (audible) {

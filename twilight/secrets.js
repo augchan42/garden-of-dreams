@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { camera, uniforms } from './render.js'
 import { butterfly, charm, pearl } from './relics.js'
-import { cue, replay, speak, quietSpeech } from './audio.js'
+import { cue, replay, speak, stopSpeech } from './audio.js'
 import { palaceNotes } from './palace/invitation.js'
 import { marketNotes } from './market/trades.js'
 import { crane } from './crane.js'
@@ -161,7 +161,7 @@ function writeBook(container, collection) {
   }
 }
 book.onclick = () => {
-  quietSpeech()
+  stopSpeech()
   writeBook(entries, memories)
   writeBook(islandNotes, wanderings)
   writeBook(document.querySelector('#market-notes'), marketNotes(marketChoices))

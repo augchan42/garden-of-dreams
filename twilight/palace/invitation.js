@@ -1,6 +1,8 @@
 import { names } from './score.js'
 
 export const invitation = []
+export const greeting = '“We saved a seat for the moon.”'
+export const question = '“Did you bring her from the bridge?”'
 export function palaceNotes() {
   const rhythm = invitation.map((i) => names[i].toLowerCase()).join(', ')
   return {

@@ -1,3 +1,5 @@
+import { jawTrack } from './voices/timing.js'
+
 // Original wordless dialogue. A lip buzz goes through a moving resonance,
 // like opening and closing a mute over the bell of a brass instrument.
 // Pitch in Hz, syllable length, mute opening, level and stereo position.
@@ -66,7 +68,7 @@ export function mouth(pulses, time) {
   }
   return 0
 }
-export function dialogue(ctx, output) {
+export function dialogue(ctx, output, lowerScore) {
   const harmonics = new Float32Array([
     0, 0.59, 0.88, 0.788, 0.606, 0.527, 0.384, 0.292, 0.261, 0.196, 0.152, 0.14, 0.105, 0.086,
     0.077, 0.06, 0.05, 0.035, 0.016,
@@ -80,10 +82,40 @@ export function dialogue(ctx, output) {
       line.gate.gain.setTargetAtTime(0, now, 0.009)
       line.source.stop(now + 0.05)
     }
+    if (line.recorded) lowerScore(false)
     line = null
   }
-  function speak(id, words) {
+  function begin(id, source, gate, start, duration, animate, clip) {
+    const end = start + duration
+    line = { id, source, gate, start, end, animate, recorded: !!clip }
+    source.onended = () => {
+      gate.disconnect()
+      if (line?.source !== source) return
+      if (clip) lowerScore(false)
+      line = null
+    }
+    if (clip) {
+      lowerScore(true)
+      source.start(start, clip.offset, duration)
+    } else {
+      source.start(start)
+      source.stop(end + 0.006)
+    }
+  }
+  function speak(id, words, clip) {
     stop()
+    if (clip) {
+      const { buffer, offset, duration } = clip
+      const source = ctx.createBufferSource()
+      source.buffer = buffer
+      const gate = ctx.createGain()
+      const stereo = ctx.createStereoPanner()
+      stereo.pan.value = cast[id][4]
+      source.connect(stereo).connect(gate).connect(output)
+      const animate = jawTrack(buffer.getChannelData(0), buffer.sampleRate, offset, duration)
+      begin(id, source, gate, ctx.currentTime + 0.035, duration, animate, clip)
+      return
+    }
     const pulses = inflection(id, words)
     if (!pulses.length) return
     const [pitch, , , level, pan] = cast[id]
@@ -115,18 +147,14 @@ export function dialogue(ctx, output) {
       }
     }
     const last = pulses.at(-1)
-    const end = start + last.at + last.length
-    line = { id, source, gate, start, end, pulses }
-    source.onended = () => {
-      gate.disconnect()
-      if (line?.source === source) line = null
-    }
-    source.start(start)
-    source.stop(end + 0.006)
+    begin(id, source, gate, start, last.at + last.length, (t) => mouth(pulses, t))
   }
   function opening(id) {
     if (!line || line.id !== id || ctx.currentTime >= line.end) return 0
-    return mouth(line.pulses, ctx.currentTime - line.start)
+    return line.animate(ctx.currentTime - line.start)
   }
-  return { speak, stop, opening }
+  function elapsed() {
+    return line?.recorded ? ctx.currentTime - line.start : null
+  }
+  return { speak, stop, opening, elapsed }
 }

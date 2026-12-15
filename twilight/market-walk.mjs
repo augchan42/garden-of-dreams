@@ -1,4 +1,20 @@
 import assert from 'node:assert/strict'
+import { recording } from './voices/timing.js'
+
+async function hear(page, count) {
+  await page.waitForFunction((n) => window.lines.length >= n, count, { polling: 30, timeout: 4000 })
+  const lines = await page.evaluate(() => window.lines)
+  assert.equal(lines.length, count)
+  const last = lines.at(-1)
+  assert.equal(last.kind, 'clip')
+  const words = await page.locator('#words .translation').textContent()
+  const take = recording('moon', words)
+  assert.deepEqual([last.offset, last.duration], take.zh)
+  assert.equal(
+    await page.locator('#words [lang="zh-Hant"]').textContent(),
+    take.phrases.map(([zh]) => zh).join(''),
+  )
+}
 
 export async function marketWalk(page, shot, portrait = false) {
   const click = (id) => page.locator('#' + id).dispatchEvent('click')
@@ -11,14 +27,30 @@ export async function marketWalk(page, shot, portrait = false) {
     return state
   }
   const viewport = portrait ? { width: 390, height: 844 } : { width: 1366, height: 768 }
-  await page.setViewportSize(viewport)
-  await page.waitForTimeout(160)
+  // Resizing clears the WebGL canvas. Wait for the game's resize handler
+  // before drawing the next frame with the render loop stopped.
+  async function resize(size) {
+    await page.setViewportSize(size)
+    await page.waitForFunction(
+      () => document.querySelector('canvas').width === innerWidth,
+      null,
+      { polling: 30, timeout: 2000 },
+    )
+  }
+  await resize(viewport)
   await shot(prefix + 'opening', 0.7)
   await click('night')
   await check('street', 1.52, 'lane')
   await key('e')
   await check('moon', 3.56, 'offer')
-  assert.equal(await page.evaluate(() => window.lines.length), 1)
+  await hear(page, 1)
+  if (portrait) {
+    await resize({ width: 320, height: 568 })
+    await check('narrow', 0.12, 'offer')
+    const panel = await page.locator('#dialogue').boundingBox()
+    assert.ok(panel.y > 284, 'The longest caption must leave the fox’s face visible')
+    await resize(viewport)
+  }
   await key('b')
   await page.waitForFunction(() => window.lines[0].ended, null, { polling: 50, timeout: 1000 })
   assert.equal(await page.locator('#market-notes .read').count(), 0)
@@ -45,7 +77,10 @@ export async function marketWalk(page, shot, portrait = false) {
   await key('e')
   await check('shadows', 4.7, 'play')
   await check('solo', 6.188, 'play')
-  assert.equal(await page.evaluate(() => window.lines.length), 6, 'Three questions, three answers')
+  assert.deepEqual(
+    await page.evaluate(() => window.lines.map((item) => item.kind)),
+    ['clip', 'clip', 'brass', 'brass', 'clip', 'clip'],
+  )
   await check('after', 9.77, 'after')
   await click('action')
   await check('overhead', 2.9, 'rise')
@@ -130,10 +165,11 @@ export async function marketGate(page, shot) {
   await page.keyboard.press('e')
   const away = await page.evaluate(() => window.sim(3.98))
   assert.equal(away.market, 'offer')
+  await hear(page, 1)
   // Reply immediately, then mute before the merchant finishes. The reply
   // must replace the question and must not resume after unmuting.
   await page.keyboard.press('1')
-  assert.equal(await page.evaluate(() => window.lines.length), 2)
+  await hear(page, 2)
   await page.keyboard.press('m')
   await page.waitForFunction(() => window.lines.every((line) => line.ended), null, {
     polling: 50,
@@ -142,9 +178,32 @@ export async function marketGate(page, shot) {
   await page.keyboard.press('m')
   await page.evaluate(() => window.sim(0.2))
   assert.equal(await page.evaluate(() => window.lines.length), 2)
+  const words = await page.locator('#words').textContent()
+  const replay = page.getByRole('button', { name: 'Replay in Mandarin' })
+  await replay.dispatchEvent('click')
+  await hear(page, 3)
+  await page.waitForFunction(
+    () => {
+      window.simulateStep()
+      return document.querySelectorAll('#words .current').length === 2
+    },
+    null,
+    { polling: 25, timeout: 2500 },
+  )
+  await replay.dispatchEvent('click')
+  await hear(page, 4)
+  assert.equal(await page.locator('#words').textContent(), words)
+  await page.waitForFunction(() => window.lines.at(-1).ended, null, {
+    polling: 50,
+    timeout: 5000,
+  })
+  await page.evaluate(() => window.sim(0.1))
+  assert.equal(await page.locator('#words :is(.sung, .current)').count(), 0)
+  assert.equal(await page.locator('#words').textContent(), words)
   for (const k of ['x', 'z', 'index', 'pause', 'following']) assert.equal(away[k], before[k])
   await page.keyboard.press('g')
   const back = await shot('fox-bamboo-return', 0.033)
+  assert.equal(await page.locator('.bilingual, .replay-line').count(), 0)
   assert.equal(back.market, undefined)
   assert.equal(back.following, true)
   assert.equal(back.index, before.index)

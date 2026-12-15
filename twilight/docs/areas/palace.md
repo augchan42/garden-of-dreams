@@ -17,7 +17,9 @@ Choose **Dive to the palace** on the opening screen or press P at the top of the
 
 Press G or choose **Leave palace** at any time outside the book. The opening shortcut returns to the title. A visit from the bridge keeps your position and walking mode. Check that E still lets you toss a pebble on the bridge.
 
-Pearl, the carp and the king each have a [voice](../../speech.js). Check their mouths move with the sound. The rabbit caption stays silent. Press B to read the six entries. Tap a red seal to replay its music. Changing the pattern has no effect on the stored performance until you call the four seas again. A page reload clears the book.
+Pearl and the carp have brass voices. The king speaks Mandarin when the concert ends and again at the banquet. Both lines have [bilingual captions](../dialogue.md). Check that his mouth closes during the pause after 月亮. Tap the circular arrow to replay the line. **Play again** returns to the orchestra. The rabbit caption stays silent.
+
+Press B to read the six entries. Tap a red seal to replay its music. Changing the pattern has no effect on the stored performance until you call the four seas again. A page reload clears the book.
 
 ## Where to change it
 

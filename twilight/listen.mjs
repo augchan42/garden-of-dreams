@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
 
-const route = ['voices', 'palace', 'market', 'island'].find((name) =>
+const route = ['cast', 'voices', 'palace', 'market', 'island'].find((name) =>
   process.argv.includes('--' + name),
 )
 const tour = route ?? (process.argv.includes('--cues') ? 'garden' : null)
@@ -26,7 +26,17 @@ try {
     const { courtDuration, fourSeas } = await import('/palace/score.js')
     const { marketDuration, nineShadows, tradeTheme } = await import('/market/score.js')
     const rate = 44100
+    const cast = []
+    let cursor = 0.15
+    if (tour === 'cast') {
+      const { takes } = await import('/voices/timing.js')
+      for (const take of takes) {
+        cast.push({ at: cursor, take })
+        cursor += take.zh[1] + 0.32
+      }
+    }
     const seconds = {
+      cast: Math.ceil(cursor / 3) * 3,
       garden: duration + 6,
       island: 96,
       market: marketDuration + 6,
@@ -36,7 +46,18 @@ try {
     const ctx = new OfflineAudioContext(2, seconds * rate, rate)
     const band = ensemble(ctx, ctx.destination, await loadNotes(ctx))
     if (tour === 'market' || tour === 'palace') band.changeScore(tour)
-    if (tour === 'voices') {
+    if (tour === 'cast') {
+      const { recordings } = await import('/voices/recordings.js')
+      const load = recordings(ctx)
+      for (const { at, take } of cast) {
+        const clip = await load(take)
+        if (!clip) throw Error('Missing recording ' + take.line)
+        ctx.suspend(at).then(() => {
+          band.voices.speak(take.actor, take.line, clip)
+          ctx.resume()
+        })
+      }
+    } else if (tour === 'voices') {
       const { stalls } = await import('/market/trades.js')
       const lines = [
         [0.24, 'moon', stalls[0].ask],
@@ -59,7 +80,7 @@ try {
           ctx.resume()
         })
     } else band.schedule(0, seconds)
-    if (tour && tour !== 'voices') {
+    if (tour && tour !== 'voices' && tour !== 'cast') {
       // Each route has its own listening pass so no call cuts the next one short.
       const island = [
         [9.57, 'gourd'],
@@ -129,6 +150,13 @@ try {
     const buffer = await ctx.startRendering()
     const l = buffer.getChannelData(0)
     const r = buffer.getChannelData(1)
+    for (const { at, take } of cast) {
+      const end = Math.floor((at + take.zh[1]) * rate)
+      const line = l.subarray(Math.ceil((at + 0.12) * rate), end)
+      if (!line.some((v) => Math.abs(v) > 0.05)) {
+        throw Error('Silent recording ' + take.line)
+      }
+    }
     let peak = 0,
       low = 1,
       high = 0,

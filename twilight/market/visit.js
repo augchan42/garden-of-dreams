@@ -13,7 +13,7 @@ import {
 } from '../audio.js'
 import { remember } from '../secrets.js'
 import { street } from './street.js'
-import { stage, bathStop, counterX, nextStop, stops, teaHeight, teaZ } from './trades.js'
+import { stage, bathStop, counterX, nextStop, offerQuestion, stops, teaHeight, teaZ } from './trades.js'
 import { concertLength } from './score.js'
 
 const { sin, cos, hypot, PI } = Math
@@ -131,7 +131,7 @@ export function visit(choices) {
     offerButtons[0].textContent = first
     offerButtons[1].textContent = second
     dialogue.hidden = false
-    if (focus !== bathStop) speak(focus.key, text)
+    if (focus !== bathStop) speak(focus.key, text, byId('words'))
   }
   function enter() {
     if (mode !== 'home') return
@@ -208,11 +208,8 @@ export function visit(choices) {
       )
       return
     }
-    const offer = focus.offers[choices[focus.key]]
     change('offer')
-    const question = offer
-      ? '“You have ' + offer.name + '. Have you come for an exchange?”'
-      : focus.ask
+    const question = offerQuestion(focus, choices[focus.key])
     say(focus.seller + ' · ' + focus.goods, question, ...focus.offers.map((o) => o.label))
   }
   function lane() {
