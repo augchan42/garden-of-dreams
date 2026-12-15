@@ -15,9 +15,9 @@ Choose **Visit the fox market** or use the gate at the bamboo grove (N). It’s 
 | Lady Ying | Bring the three trades in any order. Listen for the three phrases in the order above. Look for all nine silhouettes. |
 | Tea above the roofs | Follow the lantern up. Ask the red panda to pour a second cup. Return to the stalls and look for the apprentice on the balcony above the bath. After returning to the garden, check the tea table. |
 
-Listen to Auntie Bai and Old Shen in Mandarin. Check the gold highlight on the Chinese characters and the teal highlight on the English translation. Tap the circular arrow to replay a question. The choices should stay put. Try both replies and revisit each stall to hear the exchange question.
+Listen to Auntie Bai, Little Lu and Old Shen in Mandarin. Check the gold highlight on the Chinese characters and the teal highlight on the English translation. Tap the circular arrow to replay a question. The choices should stay put. Try both replies and revisit each stall to hear the exchange question.
 
-Answer quickly, step away or open the book during a line. The voice should stop. Little Lu, the musician and the red panda have different brass voices. The citrus bath has narration and bubbles only.
+Answer quickly, step away or open the book during a line. The voice should stop. The musician and the red panda have different brass voices. The citrus bath has narration and bubbles only.
 
 Open the book with B. Each red seal plays its discovery. Exchange a trade and check that the concert seal still plays the last performance until you visit the musician again.
 

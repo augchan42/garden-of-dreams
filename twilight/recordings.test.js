@@ -2,9 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { offerQuestion, stalls } from './market/trades.js'
 import { greeting, question } from './palace/invitation.js'
+import { behindScreen, wakingQuestion } from './voices/lines.js'
 import { captionTrack, recording, jawTrack, takes } from './voices/timing.js'
 
-test('Mandarin recordings cover every trade, return visit and banquet line', () => {
+test('Mandarin recordings cover all three stalls, both palace lines, the screen and waking', () => {
   const actors = []
   for (const stall of stalls) {
     const words = [
@@ -14,17 +15,18 @@ test('Mandarin recordings cover every trade, return visit and banquet line', () 
     ]
     for (const text of words) {
       const take = recording(stall.key, text)
-      if (stall.key === 'dream') assert.equal(take, undefined)
-      else actors.push(take)
+      assert.ok(take, text)
+      actors.push(take)
     }
   }
   actors.push(recording('king', greeting), recording('king', question))
-  assert.deepEqual(actors, takes)
-  assert.equal(new Set(actors).size, 12)
+  actors.push(recording('wings', behindScreen), recording('zhou', wakingQuestion))
+  assert.deepEqual(new Set(actors), new Set(takes))
+  assert.equal(takes.length, 19)
   assert.equal(recording('moon', greeting), undefined)
   assert.equal(recording('king', greeting + '!'), undefined)
   let end = 0
-  for (const clip of actors) {
+  for (const clip of takes) {
     const [at, duration] = clip.zh
     assert.ok(at - end > 0.19 && at - end < 0.21)
     assert.ok(duration > 1)
@@ -62,6 +64,16 @@ test('the two rows pause together during the silences in Old Shen’s greeting',
   assert.equal(progress(2.95), 9)
   assert.equal(progress(3.25), 9)
   assert.ok(progress(3.4) > 9)
+})
+
+test('the second whisper starts after the stereo position changes in the pause', () => {
+  const take = recording('wings', behindScreen)
+  const { syllables, progress } = captionTrack(take)
+  const reply = syllables.findIndex((s) => s.text.startsWith('噓'))
+  assert.ok(reply > 0)
+  assert.ok(syllables[reply - 1].until < take.replyAt * 100)
+  assert.ok(syllables[reply].at > take.replyAt * 100)
+  assert.equal(progress(take.replyAt), reply)
 })
 
 test('the jaw follows the selected slice at different device sample rates and closes in pauses', () => {

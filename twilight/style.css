@@ -971,15 +971,33 @@ body.listening canvas {
   background: #ffd48a1c;
   outline: 1px solid #ffd48a99;
 }
-.palace #verse.bilingual {
-  top: max(6%, 70px);
-  width: min(532px, 94vw);
+#verse.bilingual {
+  width: min(628px, 94vw);
   padding: 13px 42px 14px;
   border: 1px solid #ebcd8da6;
   background: linear-gradient(115deg, #072339ed, #082d3df2);
   box-shadow: 0 6px 26px #02132955;
   text-shadow: none;
   transition: none;
+}
+.palace #verse.bilingual {
+  top: max(6%, 70px);
+  width: min(532px, 94vw);
+}
+.island #verse.bilingual {
+  bottom: max(16%, calc(6% + 62px));
+  background: linear-gradient(110deg, #0d282eeb, #142835f2);
+}
+body:not(.island, .palace) #verse.bilingual {
+  bottom: max(8%, 38px);
+  background: linear-gradient(110deg, #261b29f2, #141c31f2);
+}
+.setting {
+  display: block;
+  margin-bottom: 0.35em;
+  font-size: clamp(14px, 1.16vw, 17px);
+  letter-spacing: 0.03em;
+  color: #ffce92;
 }
 #verse .replay-line {
   right: 1px;
@@ -997,9 +1015,26 @@ body.listening canvas {
   .replay-line {
     top: -2px;
   }
+  #verse.bilingual {
+    padding-block: 6px;
+  }
   .palace #verse.bilingual {
     top: 58px;
-    padding-block: 6px;
+  }
+  body:not(.island, .palace) #verse.bilingual {
+    bottom: 3%;
+  }
+  .island #verse.bilingual {
+    bottom: calc(3% + 48px);
+  }
+}
+@media (max-width: 360px) {
+  #verse .mandarin,
+  #verse .setting {
+    letter-spacing: 0;
+  }
+  #verse .setting {
+    font-size: 13px;
   }
 }
 @media (max-width: 440px) and (max-height: 670px) {

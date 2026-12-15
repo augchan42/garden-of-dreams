@@ -5,7 +5,8 @@ import { gourd } from './gourd.js'
 import { wind } from './hollows.js'
 import { butterfly } from './relics.js'
 import { occupied, remember } from './secrets.js'
-import { cue, foot, playFlight, hush } from './audio.js'
+import { cue, foot, playFlight, hush, showVerse, holdingLine, quietSpeech } from './audio.js'
+import { wakingQuestion } from './voices/lines.js'
 import { northernSea } from './sea.js'
 import { aim, turn } from './tour.js'
 import { deck } from './route.js'
@@ -69,7 +70,8 @@ export function voyage() {
     savedLabel,
     selected,
     heard = false,
-    slept = false
+    slept = false,
+    waking = false
   let sky,
     autoGlide,
     returningFrom,
@@ -77,6 +79,8 @@ export function voyage() {
     fadingSea = -1,
     fadingWings = false
   function change(next) {
+    if (waking) quietSpeech()
+    waking = state === 'wake' && next === 'shore'
     started = time
     state = next
     document.body.classList.toggle('island', next !== 'path')
@@ -91,7 +95,7 @@ export function voyage() {
     action.hidden = !title
     const label = title + (touch.matches ? '' : '　 E')
     if (title && action.textContent !== label) action.textContent = label
-    if (verse.textContent !== line) verse.textContent = line
+    showVerse(line, line === wakingQuestion ? 'zhou' : undefined)
     verse.style.opacity = line ? 1 : 0
   }
   function board(auto = false) {
@@ -200,11 +204,9 @@ export function voyage() {
     else selected = 'wind'
     const title = selected === 'shade' ? 'Rest under the tree' : 'Listen to the hollows'
     let line = ''
-    if (age < 5.6) {
-      if (slept && !heard)
-        line = 'Did Zhou dream he was a butterfly?\nOr did a butterfly dream it was Zhou?'
-      else if (!slept && !heard) line = 'A carpenter walked past this tree.\nEvery branch was crooked.'
-    }
+    if (waking && (age < 6.5 || holdingLine('zhou'))) line = wakingQuestion
+    else if (age < 5.6 && !slept && !heard)
+      line = 'A carpenter walked past this tree.\nEvery branch was crooked.'
     show(title, line)
   }
   function journeyOut(age) {

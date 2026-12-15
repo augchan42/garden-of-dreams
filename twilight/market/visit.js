@@ -8,6 +8,7 @@ import {
   cue,
   foot,
   speak,
+  showVerse,
   quietSpeech,
   speaking,
 } from '../audio.js'
@@ -119,10 +120,7 @@ export function visit(choices) {
     const button = label + (coarse.matches ? '' : '　 E')
     action.hidden = !label
     if (label && action.textContent !== button) action.textContent = button
-    if (verse.textContent !== line) {
-      verse.textContent = line
-      if (voice) speak(voice, line)
-    }
+    showVerse(line, voice)
     verse.style.opacity = line ? 1 : 0
   }
   function say(speaker, text, first, second) {

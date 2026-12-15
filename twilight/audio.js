@@ -6,6 +6,7 @@ import { mountCaptions } from './voices/captions.js'
 import { recordings } from './voices/recordings.js'
 
 const button = document.querySelector('#sound')
+const verse = document.querySelector('#verse')
 let ctx, master, music, noise, water, timer, suspendTimer
 export let enabled = false
 let place = 'garden'
@@ -29,6 +30,9 @@ export function speak(id, words, target) {
   const take = recording(id, words)
   async function play() {
     stopSpeech()
+    // The garden and island dismiss their text automatically. Leave time for
+    // the whole clip, including a replay started just before dismissal.
+    if (caption && take) caption.remaining = take.zh[1] + 1
     if (!enabled || document.hidden) return
     const request = { play }
     pendingLine = request
@@ -37,6 +41,8 @@ export function speak(id, words, target) {
     // The player may have answered, replayed or walked away during decode.
     if (pendingLine !== request) return
     pendingLine = undefined
+    // The first decode can take longer than the pause after the line.
+    if (clip && caption) caption.remaining = clip.duration + 1
     music.voices.speak(id, words, clip)
   }
   if (take && target) {
@@ -44,11 +50,26 @@ export function speak(id, words, target) {
       if (!enabled) sound(true)
       play()
     })
+    caption.actor = id
   }
   play()
 }
-export function updateCaptions() {
-  caption?.draw(music?.voices.elapsed() ?? null)
+export function updateCaptions(dt) {
+  if (!caption) return
+  caption.remaining -= dt
+  caption.draw(music?.voices.elapsed() ?? null)
+}
+export function holdingLine(id) {
+  return caption?.actor === id && caption.remaining > 0
+}
+
+// Several scenes submit their current subtitle on every frame. A bilingual
+// caption has extra text, so compare the original line before replacing it.
+export function showVerse(line, voice) {
+  if ((verse.dataset.line ?? verse.textContent) === line) return
+  if (verse.dataset.line) quietSpeech()
+  verse.textContent = line
+  if (voice) speak(voice, line, verse)
 }
 export function speaking(id) {
   return music?.voices.opening(id) ?? 0

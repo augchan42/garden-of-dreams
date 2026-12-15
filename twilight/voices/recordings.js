@@ -21,6 +21,6 @@ export function recordings(ctx) {
     const buffer = await loaded
     if (!buffer) return
     const [offset, duration] = take.zh
-    return { buffer, offset, duration }
+    return { buffer, offset, duration, replyAt: take.replyAt }
   }
 }

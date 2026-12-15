@@ -334,13 +334,13 @@ export function advance(dt) {
     return { x, z, index, clock, pause, following }
   }
   clock += dt
+  updateCaptions(dt)
   const a = x,
     b = z
   const controls = input()
   const away = excursion()
   if (away) {
     away.update(dt, controls)
-    updateCaptions()
     return {
       x,
       z,

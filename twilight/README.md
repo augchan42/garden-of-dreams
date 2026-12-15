@@ -75,9 +75,9 @@ The encounters rearrange these events and use original English dialogue and cond
 
 ## Dialogue
 
-Auntie Bai, Old Shen and the Dragon King speak Mandarin. Traditional Chinese appears above the English translation. Gold follows each syllable. Teal follows the corresponding English phrase. The circular arrow plays the same line again without making a choice. Both captions stay visible when sound is off.
+Listen for two whispers behind the paper screen and a question when you wake under the crooked tree. All three market merchants and the Dragon King also speak Mandarin. Traditional Chinese appears above the English translation. Gold follows each syllable. Teal follows the corresponding English phrase. The circular arrow plays the same line again without making a choice. Both captions stay visible when sound is off.
 
-The other six characters use short, wordless brass sounds. Each speaker’s mouth follows the sound. Answering, walking away or opening the book ends the line. M mutes voices and music together.
+Lady Ying, the red panda, Pearl and the carp use short, wordless brass sounds. Each speaker’s mouth follows the sound. Answering, walking away or opening the book ends the line. M mutes voices and music together.
 
 The standalone file includes the [Mandarin recordings](voices/mandarin.mp3) generated with ElevenLabs. Playback and [brass synthesis](speech.js) work offline. See [dialogue and timing](docs/dialogue.md) for the script, audio checks and caption tests.
 

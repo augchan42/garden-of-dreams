@@ -8,7 +8,7 @@ import {
   palaceStroke,
   playMusic,
   enabled,
-  speak,
+  showVerse,
   quietSpeech,
   speaking,
 } from '../audio.js'
@@ -75,10 +75,7 @@ function prompt(label = '', line = '', alternate = '', voice) {
   const second = alternate + (coarse.matches ? '' : '　 R')
   if (alternate && again.textContent !== second) again.textContent = second
   again.hidden = !alternate
-  if ((verse.dataset.line ?? verse.textContent) !== line) {
-    verse.textContent = line
-    if (voice) speak(voice, line, verse)
-  }
+  showVerse(line, voice)
   verse.style.opacity = line ? 1 : 0
 }
 

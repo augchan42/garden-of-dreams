@@ -36,12 +36,12 @@ try {
       }
     }
     const seconds = {
-      cast: Math.ceil(cursor / 3) * 3,
+      cast: Math.ceil(cursor * rate) / rate,
       garden: duration + 6,
       island: 96,
       market: marketDuration + 6,
       palace: courtDuration + 6,
-      voices: 21,
+      voices: 24,
     }[tour ?? 'garden']
     const ctx = new OfflineAudioContext(2, seconds * rate, rate)
     const band = ensemble(ctx, ctx.destination, await loadNotes(ctx))
@@ -59,6 +59,7 @@ try {
       }
     } else if (tour === 'voices') {
       const { stalls } = await import('/market/trades.js')
+      const { behindScreen, wakingQuestion } = await import('/voices/lines.js')
       const lines = [
         [0.24, 'moon', stalls[0].ask],
         [2.8, 'dream', stalls[1].ask],
@@ -72,7 +73,8 @@ try {
         [12.35, 'jelly', '“The banquet! I’ve overslept.”'],
         [13.99, 'carp', '“Only eleven? I counted twelve cakes.”'],
         [16.11, 'king', '“Did you bring her from the bridge?”'],
-        [18.7, 'wings', '“Did you give him the handkerchief?”'],
+        [18.7, 'wings', behindScreen],
+        [21.36, 'zhou', wakingQuestion],
       ]
       for (const [at, id, words] of lines)
         ctx.suspend(at).then(() => {
@@ -162,16 +164,21 @@ try {
       high = 0,
       width = 0
     const data = new Int16Array(l.length * 2)
-    for (let start = 0; start < l.length; start += rate * 3) {
+    // Measure the whole render in roughly three-second windows. A spoken
+    // script can end between bars, so never add a silent bar to fill one.
+    const windows = Math.max(1, Math.round(l.length / (rate * 3)))
+    for (let n = 0; n < windows; n++) {
+      const start = Math.round((n * l.length) / windows)
+      const end = Math.round(((n + 1) * l.length) / windows)
       let power = 0
-      for (let i = start; i < start + rate * 3; i++) {
+      for (let i = start; i < end; i++) {
         peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]))
         power += l[i] ** 2 + r[i] ** 2
         width += (l[i] - r[i]) ** 2
         data[i * 2] = l[i] * 32767
         data[i * 2 + 1] = r[i] * 32767
       }
-      const rms = Math.sqrt(power / (rate * 6))
+      const rms = Math.sqrt(power / (2 * (end - start)))
       low = Math.min(low, rms)
       high = Math.max(high, rms)
     }

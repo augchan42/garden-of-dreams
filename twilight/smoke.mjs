@@ -155,6 +155,22 @@ try {
       if (i === 0) await page.locator('#action').dispatchEvent('click')
       else await page.keyboard.press('e')
       await shot(name, 1.55)
+      if (name === 'butterflies') {
+        assert.match(await page.locator('#verse .mandarin').textContent(), /帕子.*噓/)
+        assert.match(await page.locator('#verse .translation').textContent(), /handkerchief.*outside/)
+        assert.equal(await page.evaluate(() => window.lines.length), 0, 'Muted discovery')
+        await page.evaluate(() => {
+          document.querySelector('#verse .replay-line').click()
+          // Let two seconds of the scene pass while the first recording decodes.
+          window.sim(2)
+        })
+        await page.waitForFunction(() => window.lines.length === 1, null, { polling: 30 })
+        await page.evaluate(() => window.sim(3.75))
+        assert.equal(await page.locator('#verse.bilingual').count(), 1, 'Late replay stays visible')
+        assert.equal(await page.evaluate(() => window.lines[0].kind), 'clip')
+        await page.keyboard.press('m')
+      }
+      if (name === 'jade') assert.equal(await page.locator('.replay-line').count(), 0)
       if (name === 'crane') {
         await shot('ascent', 0.95)
         await shot('soaring', 1.31)

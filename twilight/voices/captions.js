@@ -39,6 +39,13 @@ export function mountCaptions(target, take, replay) {
     button,
   )
 
+  if (take.setting) {
+    const label = document.createElement('span')
+    label.className = 'setting'
+    label.textContent = take.setting
+    target.prepend(label)
+  }
+
   // Advance both rows from the same audio sample. Leave the live region's
   // text alone so a screen reader only announces the line once.
   const parts = [...syllables, ...words]

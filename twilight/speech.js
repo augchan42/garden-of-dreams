@@ -13,6 +13,7 @@ const cast = {
   carp: [134, 0.193, 1.05, 0.156, 0.135],
   king: [91, 0.308, 0.834, 0.193, 0],
   wings: [159, 0.217, 0.763, 0.102, -0.344],
+  zhou: [128, 0.298, 0.823, 0.139, 0.02],
 }
 
 // Give each line a repeatable rhythm. Compress a few words into each sound,
@@ -113,7 +114,10 @@ export function dialogue(ctx, output, lowerScore) {
       stereo.pan.value = cast[id][4]
       source.connect(stereo).connect(gate).connect(output)
       const animate = jawTrack(buffer.getChannelData(0), buffer.sampleRate, offset, duration)
-      begin(id, source, gate, ctx.currentTime + 0.035, duration, animate, clip)
+      const start = ctx.currentTime + 0.035
+      // The reply comes from the other side of the paper screen.
+      if (clip.replyAt) stereo.pan.setValueAtTime(0.31, start + clip.replyAt)
+      begin(id, source, gate, start, duration, animate, clip)
       return
     }
     const pulses = inflection(id, words)

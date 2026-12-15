@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import { recording } from './voices/timing.js'
 
-async function hear(page, count) {
+async function hear(page, count, actor = 'moon') {
   await page.waitForFunction((n) => window.lines.length >= n, count, { polling: 30, timeout: 4000 })
   const lines = await page.evaluate(() => window.lines)
   assert.equal(lines.length, count)
   const last = lines.at(-1)
   assert.equal(last.kind, 'clip')
   const words = await page.locator('#words .translation').textContent()
-  const take = recording('moon', words)
+  const take = recording(actor, words)
   assert.deepEqual([last.offset, last.duration], take.zh)
   assert.equal(
     await page.locator('#words [lang="zh-Hant"]').textContent(),
@@ -68,8 +68,10 @@ export async function marketWalk(page, shot, portrait = false) {
   await step(1.42)
   await click('action')
   await check('dream', 3.61, 'offer')
+  await hear(page, 3, 'dream')
   await click('first')
   await check('dream-reply', 0.791, 'reply')
+  await hear(page, 4, 'dream')
   await key('e')
   await check('memory', 3.61, 'offer')
   await key('1')
@@ -79,7 +81,7 @@ export async function marketWalk(page, shot, portrait = false) {
   await check('solo', 6.188, 'play')
   assert.deepEqual(
     await page.evaluate(() => window.lines.map((item) => item.kind)),
-    ['clip', 'clip', 'brass', 'brass', 'clip', 'clip'],
+    Array(6).fill('clip'),
   )
   await check('after', 9.77, 'after')
   await click('action')
@@ -140,7 +142,9 @@ export async function marketWalk(page, shot, portrait = false) {
   await page.mouse.click(...point)
   await check('exchange', 3.818, 'offer')
   assert.match(await page.locator('#speaker').textContent(), /Little Lu/)
-  assert.match(await page.locator('#words').textContent(), /exchange/)
+  assert.match(await page.locator('#words .translation').textContent(), /exchange/)
+  assert.match(await page.locator('#words .mandarin').textContent(), /燕子/)
+  await hear(page, 9, 'dream')
   await key('Escape')
   assert.equal((await step(0.37)).market, 'lane')
   await key('g')
