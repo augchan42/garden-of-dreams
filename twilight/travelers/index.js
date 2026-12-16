@@ -13,7 +13,7 @@ export function travelers(startWalk) {
   function choose(button) {
     selected = button
     for (const option of options) option.setAttribute('aria-pressed', String(option === selected))
-    if (pages.open) pages.close()
+    if (pages.open) document.querySelector('#close-book').click()
     if (!document.body.classList.contains('playing')) startWalk()
   }
   for (const button of options) button.onclick = () => choose(button)

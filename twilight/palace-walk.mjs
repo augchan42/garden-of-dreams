@@ -52,7 +52,10 @@ export async function palaceWalk(page, shot, portrait = false) {
   assert.equal(await page.locator('#palace-notes .read').count(), 4)
   const time = (await step(0.161)).clock
   assert.equal((await step(1.88)).clock, time)
+  await page.locator('#palace-notes button.stamp').last().dispatchEvent('click')
+  assert.ok(await page.locator('#stop-music').isVisible())
   await key('b')
+  assert.equal(await page.locator('[data-playing]').count(), 0)
   await check('turn', 9.833, 'play')
   await check('coil', 3.26, 'play')
   await check('king', 5.715, 'audience')

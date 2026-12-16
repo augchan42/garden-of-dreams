@@ -10,6 +10,8 @@ At the first bend, choose **Follow the butterflies**. Listen for two Mandarin wh
 
 The gourd on the western boardwalk leads to [the island](island.md). The gate beyond the chimes leads to [the night market](market.md). Taking a trip and returning should leave the guide at the same place.
 
+Try **Home** beside the book during a guided walk, then press H while playing the chimes. The opening pavilion should show all four destinations. Check that the book still shows your traveler and chapter notes. Tap a red seal twice to start and stop the music, then use **Stop music** after scrolling.
+
 ## Where to change it
 
 - [Ground and collision](../../route.js), [guided waypoints](../../tour.js) and [input](../../main.js)

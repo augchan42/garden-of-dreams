@@ -107,7 +107,7 @@ export async function crossing(page, shot) {
   assert.equal(await page.locator('#island-notes .read').count(), 5)
   assert.equal(await page.locator('#entries .read').count(), 0)
   await page.evaluate(() => {
-    document.querySelector('#pages').scrollTop = 5000
+    document.querySelector('#chapters').scrollTop = 5000
   })
   await page.screenshot({ path: 'captures/island-notes.jpg' })
   await click('#island-notes button[aria-label*="piping"]')

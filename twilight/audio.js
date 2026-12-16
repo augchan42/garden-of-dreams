@@ -13,6 +13,7 @@ let place = 'garden'
 const arrangements = {}
 
 let loadClip, pendingLine, caption
+let bookReplay, notesFailed
 
 // The book and mute stop playback. Only a scene or dialogue change
 // dismisses the words and replay control.
@@ -148,11 +149,23 @@ function start() {
       pendingLine?.play()
       pump()
     })
-    .catch((error) => console.warn('Music unavailable', error))
+    .catch((error) => {
+      notesFailed = true
+      stopReplay()
+      console.warn('Music unavailable', error)
+    })
 }
 
 function pump() {
-  if (enabled && !document.hidden) music?.schedule(ctx.currentTime)
+  if (!enabled || document.hidden || !music) return
+  music.schedule(ctx.currentTime)
+  // The game clock pauses while reading. Follow the audio clock even when
+  // the instrument bank was still loading when the player tapped a seal.
+  if (bookReplay) {
+    const { name } = bookReplay
+    bookReplay.call ??= music.cue(name, name === 'peng' ? lastFlight : arrangements[name])
+    if (ctx.currentTime >= bookReplay.call.end) finishReplay()
+  }
 }
 
 function sync() {
@@ -194,6 +207,7 @@ export function sound(toggle = false) {
   }
   enabled = !enabled
   if (!enabled) {
+    finishReplay()
     quietChimes()
     music?.hush()
   }
@@ -248,9 +262,22 @@ export function playFlight(order) {
   if (enabled && !document.hidden) music?.cue('peng', lastFlight)
 }
 
-export function replay(name) {
+function finishReplay() {
+  const previous = bookReplay
+  bookReplay = undefined
+  previous?.done()
+}
+
+export function stopReplay() {
+  bookReplay?.call?.stop()
+  finishReplay()
+}
+
+export function replay(name, done) {
   if (!enabled) sound(true)
-  music?.cue(name, name === 'peng' ? lastFlight : arrangements[name])
+  if (!enabled || document.hidden || notesFailed) return done()
+  bookReplay = { name, done }
+  pump()
 }
 
 export function cue(name) {

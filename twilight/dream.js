@@ -1,10 +1,17 @@
 import * as T from 'three'
-import { secrets, discover, occupied, sharedTea, moonReturned } from './secrets.js'
+import {
+  secrets,
+  discover,
+  dismissDiscovery,
+  occupied,
+  sharedTea,
+  moonReturned,
+} from './secrets.js'
 import { scene, camera, material, uniforms } from './render.js'
 import { gardenGuest } from './palace/guide.js'
 import { between as r } from './paint.js'
 import { deck, rise } from './route.js'
-import { playing, frameChimes, toggleChimes } from './chimes.js'
+import { playing, frameChimes, leaveChimes, toggleChimes } from './chimes.js'
 import { cue, enabled, showVerse } from './audio.js'
 
 function instances(n) {
@@ -270,6 +277,16 @@ function release() {
   finished = time
   echoed = false
 }
+export function endWalk() {
+  dismissDiscovery()
+  leaveChimes()
+  target = null
+  speech = ''
+  verseUntil = 0
+  lanternCueAt = Infinity
+  finished = -100
+}
+
 export function dream() {
   const find = secrets()
   let guest

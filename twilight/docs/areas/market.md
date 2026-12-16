@@ -21,7 +21,7 @@ Answer quickly, step away or open the book during a line. The voice should stop.
 
 Open the book with B. Each red seal plays its discovery. Exchange a trade and check that the concert seal still plays the last performance until you visit the musician again.
 
-Try leaving an offer with Escape, opening the book mid-trip, muting with M and leaving the market with G. The garden should keep your position and walking mode. Revisit the stalls and check what the merchants remember. Reloading clears the session.
+Try leaving an offer with Escape, opening the book mid-trip, muting with M and leaving the market with G. The garden should keep your position and walking mode. Revisit the stalls and check what the merchants remember. Try **Home** during a reply to go straight to the opening pavilion. The next trade and the red seal in the book should still reflect your purchase. Reloading clears the session.
 
 ## Where to change it
 

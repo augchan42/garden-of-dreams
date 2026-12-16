@@ -12,6 +12,8 @@ A market of fox spirits gives the visitor someone to talk to. For the first time
 
 Keep [Grand View Garden](../areas/garden.md) as home. Give each additional area an entrance that belongs to the garden, an opening shortcut and a way back. Let players finish the original walk without taking a detour. Preserve their place and whether they were walking or following the guide. Keep interactions usable with a keyboard, pointer or touchscreen.
 
+Returning from a detour resumes the walk. Choosing **Home** ends the current route and opens the four destinations at the pavilion. Keep the same book, market trades, traveler and sound setting so that switching routes never requires a page reload. A chapter piece plays once. The player can stop it from the book without muting the background score.
+
 Use a different player action to explore each source. The gourd takes visitors to [the island](../areas/island.md) to fly and play notes. The bamboo gate takes them to [Fox Spirit Night Market](../areas/market.md) to bargain. Treat the market as an original story inspired by Pu Songling’s *Strange Tales from a Chinese Studio* (聊齋誌異). Say which details we invented, particularly in the book. Keep the midnight hour inside the story so the gate works all day.
 
 Make the market home to fox merchants, a pair of capybaras in a citrus bath and red pandas who run a teahouse. A paper lantern grows feet and follows the visitor. The three trades supply the music for a player with nine shadows. Keep the capybara visit optional so a visitor can hear a new arrangement without repeating the bath. The red panda pours the second cup on the floating terrace. These animals and their roles are our own inventions.
