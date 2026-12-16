@@ -17,6 +17,7 @@ Open `dist/Garden of Dreams.html` in a WebGL 2 browser. To build it from source,
 | Book icon or B | Read clues and chapter notes |
 | Follow the path or G | Start, pause or resume the guided walk |
 | M | Toggle audio, including while reading |
+| Circular arrow beside bilingual dialogue | Replay the Mandarin line and turn sound on |
 | Tap or sweep across the chimes, or press 1–9 | Play a phrase at the bamboo grove |
 | E or Escape at the chimes | Resume the walk |
 | Sail in a gourd | Follow the boardwalk to the boat and cross the pond |
@@ -74,9 +75,11 @@ The encounters rearrange these events and use original English dialogue and cond
 
 ## Dialogue
 
-The characters speak in short, wordless brass sounds. Questions rise in pitch. The same timing moves each speaker’s mouth. The text gives the words. Choosing an answer, walking away or opening the book ends the line. M mutes the voices and score together.
+Listen for two whispers behind the paper screen and a question when you wake under the crooked tree. All three market merchants and the Dragon King also speak Mandarin. Traditional Chinese appears above the English translation. Gold follows each syllable. Teal follows the corresponding English phrase. The circular arrow plays the same line again without making a choice. Both captions stay visible when sound is off.
 
-[Speech synthesis](speech.js) runs in the browser and uses no recordings or network service. Run `npm run listen -- --voices` to hear all nine voices in `captures/voices.wav`. [Voice tests](speech.test.js) check pitch, pauses and mouth movement.
+Lady Ying, the red panda, Pearl and the carp use short, wordless brass sounds. Each speaker’s mouth follows the sound. Answering, walking away or opening the book ends the line. M mutes voices and music together.
+
+The standalone file includes the [Mandarin recordings](voices/mandarin.mp3) generated with ElevenLabs. Playback and [brass synthesis](speech.js) work offline. See [dialogue and timing](docs/dialogue.md) for the script, audio checks and caption tests.
 
 ## Music
 

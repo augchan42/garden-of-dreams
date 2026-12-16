@@ -56,18 +56,24 @@ export async function palaceWalk(page, shot, portrait = false) {
   await check('turn', 9.833, 'play')
   await check('coil', 3.26, 'play')
   await check('king', 5.715, 'audience')
+  assert.match(await page.locator('#verse .mandarin').textContent(), /給月亮/)
+  assert.match(await page.locator('#verse .translation').textContent(), /seat for the moon/)
+  await step(0.1)
   await click('action')
   await check('follow', 5.5, 'ride')
   await check('high', 4.37, 'ride')
   await check('over', 5.532, 'ride')
   await check('table', 7.304, 'table')
-  assert.equal(
-    await page.evaluate(() => window.lines.length),
-    4,
-    'The king greets the player and asks about the moon',
+  assert.match(await page.locator('#verse .mandarin').textContent(), /從橋上/)
+  await step(0.1)
+  assert.deepEqual(
+    await page.evaluate(() => window.lines.map((l) => l.kind)),
+    ['brass', 'brass', 'clip', 'clip'],
+    'Pearl and the carp keep their brass voices. The king speaks twice.',
   )
   await key('e')
   await check('guest', 2.593, 'gift')
+  assert.equal(await page.locator('.bilingual, .replay-line').count(), 0)
   await check('rabbit', 3.84, 'gift')
   assert.equal(await page.evaluate(() => window.lines.length), 4, 'The rabbit caption is narration')
   await key('b')

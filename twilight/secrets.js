@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { camera, uniforms } from './render.js'
 import { butterfly, charm, pearl } from './relics.js'
-import { cue, replay, speak, quietSpeech } from './audio.js'
+import { cue, replay, holdingLine, stopSpeech } from './audio.js'
+import { behindScreen } from './voices/lines.js'
 import { palaceNotes } from './palace/invitation.js'
 import { marketNotes } from './market/trades.js'
 import { crane } from './crane.js'
@@ -17,7 +18,7 @@ const memories = {
     hint: 'At the first bend, look for two flashes of green above the rail.',
     title: 'Baochai’s butterflies',
     note: 'Baochai takes out her fan to catch two jade-coloured butterflies. They lead her to Dripping Emerald Pavilion, where she overhears a private conversation.',
-    line: 'Two voices behind the paper screen.\n“Did you give him the handkerchief?”',
+    line: behindScreen,
   },
   jade: {
     place: [-10.84, 2.39, -5.59],
@@ -161,7 +162,7 @@ function writeBook(container, collection) {
   }
 }
 book.onclick = () => {
-  quietSpeech()
+  stopSpeech()
   writeBook(entries, memories)
   writeBook(islandNotes, wanderings)
   writeBook(document.querySelector('#market-notes'), marketNotes(marketChoices))
@@ -190,7 +191,6 @@ export function discover(t) {
   const pair =
     (key === 'jade' || key === 'gold') && discovered.has('jade') && discovered.has('gold')
   cue(pair ? 'pair' : key)
-  if (key === 'wings') speak('wings', memories.wings.line.split('\n').at(-1))
   active = {
     key,
     pair,
@@ -214,7 +214,7 @@ export function secrets() {
   const objects = { jade, gold, kite: kite.obj, tears: flower.obj }
   uniforms.tears = { value: 0 }
   return function animate(t) {
-    if (active && t >= active.start + active.duration) active = null
+    if (active && t >= active.start + active.duration && !holdingLine(active.key)) active = null
     const key = active?.key,
       age = active ? t - active.start : 0
     const amount = active
@@ -295,8 +295,13 @@ export function secrets() {
       if (age < 1.3) line = 'A shadow moves under the bridge.'
       if (age > 4.7) line = '冷月葬花魂\nThe cold moon buries the soul of a flower.'
     }
-    if (ready() && key && key !== 'tears' && key !== 'crane' && age > active.duration - 1.95)
-      line = 'A crimson bud opens where you first arrived.'
-    return { prompt: nearby ? memories[nearby].prompt : null, line }
+    if (ready() && key && key !== 'tears' && key !== 'crane' && age > active.duration - 1.95) {
+      // When the butterflies are the last discovery, let the whispers finish
+      // before replacing them with the hint for Crimson Pearl.
+      if (holdingLine(key)) active.duration = age + 1.95
+      else line = 'A crimson bud opens where you first arrived.'
+    }
+    const voice = line === behindScreen ? 'wings' : undefined
+    return { prompt: nearby ? memories[nearby].prompt : null, line, voice }
   }
 }

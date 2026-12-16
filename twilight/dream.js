@@ -5,7 +5,7 @@ import { gardenGuest } from './palace/guide.js'
 import { between as r } from './paint.js'
 import { deck, rise } from './route.js'
 import { playing, frameChimes, toggleChimes } from './chimes.js'
-import { cue, enabled } from './audio.js'
+import { cue, enabled, showVerse } from './audio.js'
 
 function instances(n) {
   const g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1, 1))
@@ -325,7 +325,7 @@ export function dream() {
       say('他年葬儂知是誰\nWhen my time comes, who will bury me?', 7)
       echoed = true
     }
-    const { prompt, line } = find(t)
+    const { prompt, line, voice } = find(t)
     frameChimes(t)
     const touch = coarse.matches
     if (playing) {
@@ -340,7 +340,7 @@ export function dream() {
       verse.style.opacity = 1
       return
     }
-    if (verse.textContent !== (line || speech)) verse.textContent = line || speech
+    showVerse(line || speech, voice)
     verse.style.opacity = line || t < verseUntil ? 1 : 0
     target = Object.keys(stops).find((k) => available(k) && distance(...stops[k]) < stops[k][2])
     const canPlay = !line && !prompt && seen.has('bamboo') && distance(19, -10.9) < 3.2

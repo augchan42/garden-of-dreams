@@ -5,7 +5,7 @@ import { garden } from './garden.js'
 import { finish } from './paint.js'
 import { ground, step } from './route.js'
 import { itinerary, turn, aim } from './tour.js'
-import { foot, sound } from './audio.js'
+import { foot, sound, updateCaptions } from './audio.js'
 import { dream, interact } from './dream.js'
 import { playing, ring, sweep, lift } from './chimes.js'
 import { occupied, reading, marketChoices } from './secrets.js'
@@ -334,6 +334,7 @@ export function advance(dt) {
     return { x, z, index, clock, pause, following }
   }
   clock += dt
+  updateCaptions(dt)
   const a = x,
     b = z
   const controls = input()

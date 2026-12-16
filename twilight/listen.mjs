@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
 
-const route = ['voices', 'palace', 'market', 'island'].find((name) =>
+const route = ['cast', 'voices', 'palace', 'market', 'island'].find((name) =>
   process.argv.includes('--' + name),
 )
 const tour = route ?? (process.argv.includes('--cues') ? 'garden' : null)
@@ -26,18 +26,40 @@ try {
     const { courtDuration, fourSeas } = await import('/palace/score.js')
     const { marketDuration, nineShadows, tradeTheme } = await import('/market/score.js')
     const rate = 44100
+    const cast = []
+    let cursor = 0.15
+    if (tour === 'cast') {
+      const { takes } = await import('/voices/timing.js')
+      for (const take of takes) {
+        cast.push({ at: cursor, take })
+        cursor += take.zh[1] + 0.32
+      }
+    }
     const seconds = {
+      cast: Math.ceil(cursor * rate) / rate,
       garden: duration + 6,
       island: 96,
       market: marketDuration + 6,
       palace: courtDuration + 6,
-      voices: 21,
+      voices: 24,
     }[tour ?? 'garden']
     const ctx = new OfflineAudioContext(2, seconds * rate, rate)
     const band = ensemble(ctx, ctx.destination, await loadNotes(ctx))
     if (tour === 'market' || tour === 'palace') band.changeScore(tour)
-    if (tour === 'voices') {
+    if (tour === 'cast') {
+      const { recordings } = await import('/voices/recordings.js')
+      const load = recordings(ctx)
+      for (const { at, take } of cast) {
+        const clip = await load(take)
+        if (!clip) throw Error('Missing recording ' + take.line)
+        ctx.suspend(at).then(() => {
+          band.voices.speak(take.actor, take.line, clip)
+          ctx.resume()
+        })
+      }
+    } else if (tour === 'voices') {
       const { stalls } = await import('/market/trades.js')
+      const { behindScreen, wakingQuestion } = await import('/voices/lines.js')
       const lines = [
         [0.24, 'moon', stalls[0].ask],
         [2.8, 'dream', stalls[1].ask],
@@ -51,7 +73,8 @@ try {
         [12.35, 'jelly', '“The banquet! I’ve overslept.”'],
         [13.99, 'carp', '“Only eleven? I counted twelve cakes.”'],
         [16.11, 'king', '“Did you bring her from the bridge?”'],
-        [18.7, 'wings', '“Did you give him the handkerchief?”'],
+        [18.7, 'wings', behindScreen],
+        [21.36, 'zhou', wakingQuestion],
       ]
       for (const [at, id, words] of lines)
         ctx.suspend(at).then(() => {
@@ -59,7 +82,7 @@ try {
           ctx.resume()
         })
     } else band.schedule(0, seconds)
-    if (tour && tour !== 'voices') {
+    if (tour && tour !== 'voices' && tour !== 'cast') {
       // Each route has its own listening pass so no call cuts the next one short.
       const island = [
         [9.57, 'gourd'],
@@ -129,21 +152,33 @@ try {
     const buffer = await ctx.startRendering()
     const l = buffer.getChannelData(0)
     const r = buffer.getChannelData(1)
+    for (const { at, take } of cast) {
+      const end = Math.floor((at + take.zh[1]) * rate)
+      const line = l.subarray(Math.ceil((at + 0.12) * rate), end)
+      if (!line.some((v) => Math.abs(v) > 0.05)) {
+        throw Error('Silent recording ' + take.line)
+      }
+    }
     let peak = 0,
       low = 1,
       high = 0,
       width = 0
     const data = new Int16Array(l.length * 2)
-    for (let start = 0; start < l.length; start += rate * 3) {
+    // Measure the whole render in roughly three-second windows. A spoken
+    // script can end between bars, so never add a silent bar to fill one.
+    const windows = Math.max(1, Math.round(l.length / (rate * 3)))
+    for (let n = 0; n < windows; n++) {
+      const start = Math.round((n * l.length) / windows)
+      const end = Math.round(((n + 1) * l.length) / windows)
       let power = 0
-      for (let i = start; i < start + rate * 3; i++) {
+      for (let i = start; i < end; i++) {
         peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]))
         power += l[i] ** 2 + r[i] ** 2
         width += (l[i] - r[i]) ** 2
         data[i * 2] = l[i] * 32767
         data[i * 2 + 1] = r[i] * 32767
       }
-      const rms = Math.sqrt(power / (rate * 6))
+      const rms = Math.sqrt(power / (2 * (end - start)))
       low = Math.min(low, rms)
       high = Math.max(high, rms)
     }

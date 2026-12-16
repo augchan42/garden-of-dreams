@@ -1,23 +1,75 @@
 import { nineShadows, tradeTheme } from './market/score.js'
 import { northernTheme } from './score.js'
 import { ensemble, loadNotes } from './ensemble.js'
+import { recording } from './voices/timing.js'
+import { mountCaptions } from './voices/captions.js'
+import { recordings } from './voices/recordings.js'
 
 const button = document.querySelector('#sound')
+const verse = document.querySelector('#verse')
 let ctx, master, music, noise, water, timer, suspendTimer
 export let enabled = false
 let place = 'garden'
 const arrangements = {}
 
-// A speaker may be selected while the sample bank is still decoding.
-let pendingLine
-export function speak(id, words) {
-  if (!enabled || document.hidden) return
-  if (music) music.voices.speak(id, words)
-  else pendingLine = { id, words }
-}
-export function quietSpeech() {
+let loadClip, pendingLine, caption
+
+// The book and mute stop playback. Only a scene or dialogue change
+// dismisses the words and replay control.
+export function stopSpeech() {
   pendingLine = undefined
   music?.voices.stop()
+  caption?.draw(null)
+}
+export function quietSpeech() {
+  stopSpeech()
+  caption?.remove()
+  caption = undefined
+}
+export function speak(id, words, target) {
+  const take = recording(id, words)
+  async function play() {
+    stopSpeech()
+    // The garden and island dismiss their text automatically. Leave time for
+    // the whole clip, including a replay started just before dismissal.
+    if (caption && take) caption.remaining = take.zh[1] + 1
+    if (!enabled || document.hidden) return
+    const request = { play }
+    pendingLine = request
+    if (!music) return
+    const clip = take ? await loadClip(take) : undefined
+    // The player may have answered, replayed or walked away during decode.
+    if (pendingLine !== request) return
+    pendingLine = undefined
+    // The first decode can take longer than the pause after the line.
+    if (clip && caption) caption.remaining = clip.duration + 1
+    music.voices.speak(id, words, clip)
+  }
+  if (take && target) {
+    caption = mountCaptions(target, take, () => {
+      if (!enabled) sound(true)
+      play()
+    })
+    caption.actor = id
+  }
+  play()
+}
+export function updateCaptions(dt) {
+  if (!caption) return
+  caption.remaining -= dt
+  caption.draw(music?.voices.elapsed() ?? null)
+}
+export function holdingLine(id) {
+  return caption?.actor === id && caption.remaining > 0
+}
+
+// Several scenes submit their current subtitle on every frame. A bilingual
+// caption has extra text, so compare the original line before replacing it.
+export function showVerse(line, voice) {
+  if ((verse.dataset.line ?? verse.textContent) === line) return
+  if (verse.dataset.line) quietSpeech()
+  verse.textContent = line
+  if (voice) speak(voice, line, verse)
 }
 export function speaking(id) {
   return music?.voices.opening(id) ?? 0
@@ -75,6 +127,7 @@ function rustle(hz, gain, pan, at, length) {
 
 function start() {
   ctx = new AudioContext()
+  loadClip = recordings(ctx)
   master = ctx.createGain()
   master.gain.value = 0
   master.connect(ctx.destination)
@@ -92,10 +145,7 @@ function start() {
     .then((notes) => {
       music = ensemble(ctx, master, notes)
       if (place !== 'garden') music.changeScore(place)
-      if (pendingLine) {
-        speak(pendingLine.id, pendingLine.words)
-        pendingLine = undefined
-      }
+      pendingLine?.play()
       pump()
     })
     .catch((error) => console.warn('Music unavailable', error))
@@ -110,7 +160,7 @@ function sync() {
   clearTimeout(suspendTimer)
   clearInterval(timer)
   const audible = enabled && !document.hidden
-  if (!audible) quietSpeech()
+  if (!audible) stopSpeech()
   master.gain.cancelScheduledValues(ctx.currentTime)
   master.gain.setTargetAtTime(audible ? 1 : 0, ctx.currentTime, audible ? 0.045 : 0.012)
   if (audible) {

@@ -15,7 +15,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1410, height: 600 } })
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
-    if (m.type() === 'error' || m.text().includes('Music unavailable')) errors.push(m.text())
+    if (m.type() === 'error' || /Music unavailable|Using muffled voices/.test(m.text())) errors.push(m.text())
   })
   // Stop the render loop, then drive the same simulation deterministically.
   await page.addInitScript(() => {
@@ -23,20 +23,21 @@ try {
     // Only observe the real browser audio graph. Don't fake the audio clock.
     const start = AudioBufferSourceNode.prototype.start
     window.attacks = []
-    // One custom oscillator speaks a complete line. Listen for its end
-    // without replacing the game's cleanup handler or changing the clock.
+    // Both an oscillator and a slice of a voice bank can speak a line.
     const startTone = OscillatorNode.prototype.start
     window.lines = []
+    function listen(source, kind, offset, duration) {
+      const line = { kind, ended: false, offset, duration }
+      window.lines.push(line)
+      source.addEventListener('ended', () => (line.ended = true), { once: true })
+    }
     OscillatorNode.prototype.start = function (...args) {
-      if (this.type === 'custom') {
-        const line = { ended: false }
-        window.lines.push(line)
-        this.addEventListener('ended', () => (line.ended = true), { once: true })
-      }
+      if (this.type === 'custom') listen(this, 'brass')
       return startTone.apply(this, args)
     }
     AudioBufferSourceNode.prototype.start = function (when, offset, ...args) {
-      if (this.buffer?.duration > 80) {
+      if (args[0] > 0) listen(this, 'clip', offset, args[0])
+      else if (this.buffer?.duration > 80) {
         window.audio = this.context
         window.attacks.push({ delay: when - this.context.currentTime, offset })
       }
@@ -154,6 +155,22 @@ try {
       if (i === 0) await page.locator('#action').dispatchEvent('click')
       else await page.keyboard.press('e')
       await shot(name, 1.55)
+      if (name === 'butterflies') {
+        assert.match(await page.locator('#verse .mandarin').textContent(), /帕子.*噓/)
+        assert.match(await page.locator('#verse .translation').textContent(), /handkerchief.*outside/)
+        assert.equal(await page.evaluate(() => window.lines.length), 0, 'Muted discovery')
+        await page.evaluate(() => {
+          document.querySelector('#verse .replay-line').click()
+          // Let two seconds of the scene pass while the first recording decodes.
+          window.sim(2)
+        })
+        await page.waitForFunction(() => window.lines.length === 1, null, { polling: 30 })
+        await page.evaluate(() => window.sim(3.75))
+        assert.equal(await page.locator('#verse.bilingual').count(), 1, 'Late replay stays visible')
+        assert.equal(await page.evaluate(() => window.lines[0].kind), 'clip')
+        await page.keyboard.press('m')
+      }
+      if (name === 'jade') assert.equal(await page.locator('.replay-line').count(), 0)
       if (name === 'crane') {
         await shot('ascent', 0.95)
         await shot('soaring', 1.31)

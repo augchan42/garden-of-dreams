@@ -15,7 +15,9 @@ Choose **Visit the fox market** or use the gate at the bamboo grove (N). It’s 
 | Lady Ying | Bring the three trades in any order. Listen for the three phrases in the order above. Look for all nine silhouettes. |
 | Tea above the roofs | Follow the lantern up. Ask the red panda to pour a second cup. Return to the stalls and look for the apprentice on the balcony above the bath. After returning to the garden, check the tea table. |
 
-Listen for different voices from the three merchants, the musician and the red panda. Answer quickly, step away or open the book during a line. The voice should stop. The citrus bath has narration and bubbles only.
+Listen to Auntie Bai, Little Lu and Old Shen in Mandarin. Check the gold highlight on the Chinese characters and the teal highlight on the English translation. Tap the circular arrow to replay a question. The choices should stay put. Try both replies and revisit each stall to hear the exchange question.
+
+Answer quickly, step away or open the book during a line. The voice should stop. The musician and the red panda have different brass voices. The citrus bath has narration and bubbles only.
 
 Open the book with B. Each red seal plays its discovery. Exchange a trade and check that the concert seal still plays the last performance until you visit the musician again.
 
@@ -27,5 +29,5 @@ Try leaving an offer with Escape, opening the book mid-trip, muting with M and l
 - [Street](../../market/street.js), [houses](../../market/buildings.js), [counters](../../market/counter.js), [stage and teahouse](../../market/stage.js)
 - [Foxes](../../market/fox.js), [capybaras](../../market/bath.js), [red pandas](../../market/panda.js) and [lanterns](../../market/lanterns.js)
 - [Shared geometry](../../carving.js), [market materials](../../market/art.js), [sky and paving](../../market/night.js), [rooftop effects](../../market/wishes.js) and [return to the garden](../../dream.js)
-- [Voices](../../speech.js), [score](../../market/score.js) and [choice tests](../../market.test.js)
+- [Voices and captions](../dialogue.md), [score](../../market/score.js) and [choice tests](../../market.test.js)
 - [Walkthrough](../../market-walk.mjs), [audio check](../../listen.mjs) and [mixer](../../ensemble.js)

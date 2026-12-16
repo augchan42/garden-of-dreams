@@ -15,6 +15,7 @@ Start at [the opening buttons](../index.html). [main.js](../main.js) routes inpu
 
 - [ADR-001 · Literary worlds](adr/ADR-001-literary-worlds.md) records why the garden connects these places and how to add one.
 - [Proposals](proposals/README.md) holds the unbuilt ideas. A proposal carries no release commitment.
+- [Dialogue and timing](dialogue.md) explains the Mandarin recordings, wordless voices and bilingual captions.
 - [Controls, build and sound credits](../README.md) and [shipping a web build](release.md) cover the shared game.
 
 ## Keeping this index current

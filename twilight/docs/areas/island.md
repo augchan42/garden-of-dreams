@@ -4,7 +4,7 @@
 
 ## Playtest
 
-Choose **Sail in a gourd** or board at the first western boardwalk just after the butterflies. Rest under the crooked tree and fly. Wake up and play all three hollows. Choose **Follow the wind** and listen for the order of your notes as Kun becomes Peng. Open the book to replay the flight. Choose **Sail back** or press G. Check that a guided walk resumes and a manual walk stays manual.
+Choose **Sail in a gourd** or board at the first western boardwalk just after the butterflies. Rest under the crooked tree and fly. Choose **Wake under the tree**. Listen to the Mandarin question about Zhou and the butterfly. Both captions should pause between the two halves. Replay it with the circular arrow. Choose **Listen to the hollows** to interrupt the question and play all three openings. Choose **Follow the wind** and listen for the order of your notes as Kun becomes Peng. Open the book to replay the flight. Choose **Sail back** or press G. Check that a guided walk resumes and a manual walk stays manual.
 
 The island, the playable stone and the way its notes call up Peng are inventions. The gourd, tree, wind, butterfly and transformation draw on the two chapters.
 
@@ -12,4 +12,4 @@ The island, the playable stone and the way its notes call up Peng are inventions
 
 - [Trip state and controls](../../voyage.js), [boat](../../gourd.js) and [island](../../island.js)
 - [Hollows](../../hollows.js), [waves](../../sea.js), [Kun and Peng](../../peng.js) and [music](../../score.js)
-- [Book entries](../../secrets.js), [crossing checks](../../crossing.mjs) and [walkthrough](../../smoke.mjs)
+- [Dialogue and captions](../dialogue.md), [book entries](../../secrets.js), [crossing checks](../../crossing.mjs) and [walkthrough](../../smoke.mjs)

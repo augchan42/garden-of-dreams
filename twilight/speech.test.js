@@ -14,6 +14,7 @@ test('wordless voices match the speaker, clause breaks and punctuation', () => {
     'carp',
     'king',
     'wings',
+    'zhou',
   ]
   const line = '“Come in. Would you like tea?”'
   const voices = speakers.map((s) => inflection(s, line))

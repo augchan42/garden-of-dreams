@@ -8,7 +8,7 @@ import {
   palaceStroke,
   playMusic,
   enabled,
-  speak,
+  showVerse,
   quietSpeech,
   speaking,
 } from '../audio.js'
@@ -32,7 +32,7 @@ import { court } from './court.js'
 import { players } from './orchestra.js'
 import { clam } from './guide.js'
 import { fourSeas, beatLength, finaleLength } from './score.js'
-import { invitation, baton, writeBeat } from './invitation.js'
+import { invitation, baton, writeBeat, greeting, question } from './invitation.js'
 
 const { hypot, cos, sin, PI } = Math
 const { clamp, smoothstep } = T.MathUtils
@@ -75,10 +75,7 @@ function prompt(label = '', line = '', alternate = '', voice) {
   const second = alternate + (coarse.matches ? '' : '　 R')
   if (alternate && again.textContent !== second) again.textContent = second
   again.hidden = !alternate
-  if (verse.textContent !== line) {
-    verse.textContent = line
-    if (voice) speak(voice, line)
-  }
+  showVerse(line, voice)
   verse.style.opacity = line ? 1 : 0
 }
 
@@ -375,13 +372,13 @@ export function palace() {
     else if (mode === 'play') conductView()
     else if (mode === 'audience') {
       pose = audience()
-      prompt('Follow the king', '“We saved a seat for the moon.”', 'Play again', 'king')
+      prompt('Follow the king', greeting, 'Play again', 'king')
     } else if (mode === 'ride') {
       pose = flight(Math.min(journey, age))
       if (age > journey) change('table')
     } else if (mode === 'table') {
       pose = flight(journey)
-      prompt('Offer the reflection', '“Did you bring her from the bridge?”', '', 'king')
+      prompt('Offer the reflection', question, '', 'king')
     } else if (mode === 'gift') {
       pose = flight(journey)
       const zoom = smoothstep(age, 1.3, 5)
