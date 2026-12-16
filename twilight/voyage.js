@@ -239,12 +239,15 @@ export function voyage() {
       place(between(view, journey, smoothstep(age, duration - 1.95, duration)))
     }
     uniforms.blink.value = smoothstep(age, 0, 0.65) * (1 - smoothstep(age, 0.65, 1.55))
-    if (age >= duration) {
-      change('path')
-      tour.textContent = savedLabel
-      tour.title = 'Guided walk (G)'
-      tour.hidden = false
-    }
+    if (age >= duration) disembark()
+  }
+  function disembark() {
+    if (state === 'path') return
+    progress = 0
+    change('path')
+    tour.textContent = savedLabel
+    tour.title = 'Guided walk (G)'
+    tour.hidden = false
   }
   function flight(age, dt, input) {
     move(dt, sky, input, true)
@@ -397,6 +400,7 @@ export function voyage() {
     look,
     update,
     sailBack,
+    disembark,
     tap: air.tap,
     play: air.play,
   }

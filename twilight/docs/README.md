@@ -4,6 +4,8 @@ Start at [the opening buttons](../index.html). [main.js](../main.js) routes inpu
 
 The Scholar appears when you walk. Open the book or press V to [switch travelers or use first person](../README.md).
 
+The **Home** button beside the book or H returns to these four choices. The [Home and music walkthrough](../home-walk.mjs) checks which discoveries survive and how to stop a chapter replay.
+
 ## Playable areas
 
 | Area | Opening route | What to try |

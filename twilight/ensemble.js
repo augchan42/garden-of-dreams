@@ -199,6 +199,7 @@ export function ensemble(ctx, output, recording) {
     panner.connect(to)
     src.start(at, slot.start)
     src.stop(end)
+    return end
   }
   let lastCall
   let strokes
@@ -237,16 +238,19 @@ export function ensemble(ctx, output, recording) {
     if (lastCall) lastCall.gain.setTargetAtTime(0, at, 0.055)
     const call = stage()
     lastCall = call
-    let tail = 0
+    let tail = 0,
+      end = at
     for (const [voice, pan, notes, level] of phrase) {
       for (const [start, pitch, length, scoop] of notes) {
         const delay = start - offset
         if (delay < 0) continue
-        play(
+        const stopAt = play(
           { voice, pitch, length, gain: level ?? (voice === 'flute' ? 0.59 : 0.75), pan, scoop },
           at + delay,
           call,
         )
+        // Sample releases can outlast the written note. Percussion ends on the beat.
+        end = Math.max(end, stopAt ?? at + delay + length)
         tail = Math.max(tail, delay + length)
       }
     }
@@ -260,6 +264,13 @@ export function ensemble(ctx, output, recording) {
       node.gain.cancelScheduledValues(at)
       node.gain.setTargetAtTime(amount, at, 0.081)
       node.gain.setTargetAtTime(1, at + Math.max(0, tail - 0.2), 0.47)
+    }
+    return {
+      end,
+      stop() {
+        // Closing the book can coincide with the palace concert resuming.
+        if (lastCall === call) hush()
+      },
     }
   }
   function hush() {

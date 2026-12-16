@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { camera, uniforms } from './render.js'
 import { butterfly, charm, pearl } from './relics.js'
-import { cue, replay, holdingLine, stopSpeech } from './audio.js'
+import { cue, replay, stopReplay, holdingLine, stopSpeech } from './audio.js'
 import { behindScreen } from './voices/lines.js'
 import { palaceNotes } from './palace/invitation.js'
 import { marketNotes } from './market/trades.js'
@@ -122,6 +122,9 @@ const pages = document.querySelector('#pages')
 const entries = document.querySelector('#entries')
 const islandNotes = document.querySelector('#island-notes')
 const close = document.querySelector('#close-book')
+const stop = document.querySelector('#stop-music')
+const chapters = document.querySelector('#chapters')
+const piece = document.querySelector('#piece')
 let active = null,
   nearby = null
 // The crane is a side story. Keep the original ending available without it.
@@ -132,6 +135,29 @@ export function remember(key) {
   discovered.add(key)
   book.classList.add('new')
 }
+function labelSeal(seal, title, playing = false) {
+  seal.toggleAttribute('data-playing', playing)
+  seal.title = (playing ? 'Stop' : 'Play') + ' music for ' + title
+  seal.setAttribute('aria-label', seal.title)
+}
+function playSeal(seal, key, title) {
+  const wasPlaying = seal.hasAttribute('data-playing')
+  stopReplay()
+  if (wasPlaying) return
+  labelSeal(seal, title, true)
+  piece.textContent = title
+  stop.hidden = false
+  // Keep the whole entry readable when the playback control takes up space.
+  seal.closest('section').scrollIntoView({ block: 'nearest' })
+  replay(key, () => {
+    labelSeal(seal, title)
+    if (document.activeElement === stop) seal.focus({ preventScroll: true })
+    stop.hidden = true
+    piece.textContent = ''
+  })
+}
+stop.onclick = stopReplay
+pages.oncancel = stopReplay
 function writeBook(container, collection) {
   container.replaceChildren()
   for (const [key, m] of Object.entries(collection)) {
@@ -142,10 +168,8 @@ function writeBook(container, collection) {
     const seal = document.createElement(found ? 'button' : 'span')
     seal.className = 'stamp'
     if (found) {
-      const label = 'Play music for ' + m.title
-      seal.setAttribute('aria-label', label)
-      seal.title = label
-      seal.onclick = () => replay(key)
+      labelSeal(seal, m.title)
+      seal.onclick = () => playSeal(seal, key, m.title)
     }
     seal.textContent = found ? m.mark : '·'
     const text = document.createElement('div')
@@ -162,6 +186,7 @@ function writeBook(container, collection) {
   }
 }
 book.onclick = () => {
+  stopReplay()
   stopSpeech()
   writeBook(entries, memories)
   writeBook(islandNotes, wanderings)
@@ -173,18 +198,25 @@ book.onclick = () => {
   const heading = document.body.classList.contains('market') ? '#market-title + h2' : '#notes-title'
   document.querySelector(heading).after(document.querySelector('#wardrobe'))
   pages.showModal()
-  pages.scrollTop = document.body.classList.contains('palace')
-    ? document.querySelector('#palace-title').offsetTop - 22
+  chapters.scrollTop = document.body.classList.contains('palace')
+    ? document.querySelector('#palace-title').offsetTop
     : document.body.classList.contains('market')
-      ? document.querySelector('#market-title').offsetTop - 22
+      ? document.querySelector('#market-title').offsetTop
       : document.body.classList.contains('island')
-        ? document.querySelector('#wander-title').offsetTop - 22
+        ? document.querySelector('#wander-title').offsetTop
         : 0
 }
-close.onclick = () => pages.close()
+close.onclick = () => {
+  stopReplay()
+  pages.close()
+}
 export const reading = () => pages.open
 export function occupied() {
   return !!active || reading()
+}
+
+export function dismissDiscovery() {
+  active = nearby = null
 }
 
 export function discover(t) {

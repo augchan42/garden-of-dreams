@@ -20,6 +20,12 @@ export function toggleChimes(time) {
   }
 }
 
+// Skip the camera glide back to the bamboo when leaving for the menu.
+export function leaveChimes() {
+  if (playing) toggleChimes(0)
+  enter = -1
+}
+
 // Back up enough to reach all nine tubes on a narrow screen.
 const seat = new T.Vector3()
 const width = () => Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * camera.aspect

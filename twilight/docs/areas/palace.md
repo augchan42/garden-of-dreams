@@ -19,7 +19,7 @@ Press G or choose **Leave palace** at any time outside the book. The opening sho
 
 Pearl and the carp have brass voices. The king speaks Mandarin when the concert ends and again at the banquet. Both lines have [bilingual captions](../dialogue.md). Check that his mouth closes during the pause after 月亮. Tap the circular arrow to replay the line. **Play again** returns to the orchestra. The rabbit caption stays silent.
 
-Press B to read the six entries. Tap a red seal to replay its music. Changing the pattern has no effect on the stored performance until you call the four seas again. A page reload clears the book.
+Press B to read the six entries. Tap a red seal to replay its music. Changing the pattern has no effect on the stored performance until you call the four seas again. Choose **Stop music** to end the replay, or close the book to resume a paused concert. Press H or choose **Home** to leave for the opening pavilion even if you entered from the bridge. A page reload clears the book.
 
 ## Where to change it
 

@@ -6,6 +6,7 @@ import { palaceWalk, palaceGate } from './palace-walk.mjs'
 import { marketWalk, marketGate } from './market-walk.mjs'
 import { crossing } from './crossing.mjs'
 import { travelerWalk } from './traveler-walk.mjs'
+import { homeWalk } from './home-walk.mjs'
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 5297, strictPort: true } })
 await server.listen()
@@ -202,6 +203,8 @@ try {
     await crossing(page, shot)
     await loadGarden()
     await travelerWalk(page, shot)
+    await loadGarden()
+    await homeWalk(page, shot)
   }
   if (!process.argv.includes('--palace')) {
     await loadGarden()

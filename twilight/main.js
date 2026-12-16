@@ -5,8 +5,8 @@ import { garden } from './garden.js'
 import { finish } from './paint.js'
 import { ground, step } from './route.js'
 import { itinerary, turn, aim } from './tour.js'
-import { foot, sound, updateCaptions } from './audio.js'
-import { dream, interact } from './dream.js'
+import { changeMusic, foot, sound, updateCaptions } from './audio.js'
+import { dream, endWalk, interact } from './dream.js'
 import { playing, ring, sweep, lift } from './chimes.js'
 import { occupied, reading, marketChoices } from './secrets.js'
 import { voyage } from './voyage.js'
@@ -32,11 +32,9 @@ const canvas = document.querySelector('canvas')
 const stick = document.querySelector('#stick')
 const tour = document.querySelector('#tour')
 const keys = new Set()
-let x = 0,
-  z = 16.98,
-  yaw = 0,
-  pitch = 0.04,
-  dx = 0,
+const pavilion = { x: 0, z: 16.98, yaw: 0, pitch: 0.04 }
+let { x, z, yaw, pitch } = pavilion
+let dx = 0,
   dz = 0,
   stride = 0
 let look,
@@ -104,6 +102,27 @@ function toggle() {
   guide(!following)
   tour.blur()
 }
+// Home restarts the route. The book, trades, traveler and sound setting
+// belong to the whole visit, so keep those objects alive.
+function goHome() {
+  if (!document.body.classList.contains('playing')) return
+  clearInput()
+  const away = excursion()
+  if (away) away.leave()
+  else changeMusic('garden')
+  trip.disembark()
+  endWalk()
+  ;({ x, z, yaw, pitch } = pavilion)
+  dx = dz = stride = index = pause = 0
+  autoSail = false
+  guide(false)
+  pausedAt = null
+  document.body.classList.remove('playing')
+  // Restore the opening camera even if the next button is pressed before a frame.
+  advance(0)
+  tour.focus({ preventScroll: true })
+}
+document.querySelector('#home').onclick = goHome
 tour.onclick = toggle
 document.querySelector('#sail').onclick = () => {
   begin()
@@ -140,6 +159,7 @@ addEventListener('keydown', (e) => {
     return
   }
   if (reading()) return
+  if (e.code === 'KeyH') return goHome()
   if (e.code === 'KeyV') return walker.cycle()
   if (e.code === 'KeyN' && !gate.hidden) return enter(market)
   if (e.code === 'KeyP' && !reflection.hidden) return enter(court, true)

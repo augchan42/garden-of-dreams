@@ -15,6 +15,8 @@ Open `dist/Garden of Dreams.html` in a WebGL 2 browser. To build it from source,
 | Shift | Move faster |
 | E or the on-screen prompt | Investigate a discovery or interact with the garden |
 | Book icon or B | Choose a traveler, read clues and replay music |
+| Home icon beside the book or H | End the current route and return to all four destinations |
+| Red seal in the book | Play a chapter piece or stop it by tapping the same seal again |
 | V | Cycle through the Scholar, Poet, Wanderer and first-person view |
 | Follow the path or G | Start, pause or resume the guided walk |
 | M | Toggle audio, including while reading |
@@ -36,7 +38,7 @@ Open `dist/Garden of Dreams.html` in a WebGL 2 browser. To build it from source,
 | R when prompted | Keep exploring or play another concert |
 | Leave palace or G | Return to the opening screen or the moon bridge |
 
-On touchscreens, move with the left thumb and look with the right. Sound starts on the first gesture. You can look around during a guided walk or take over by walking manually. Reload to reset the encounters.
+On touchscreens, move with the left thumb and look with the right. Sound starts on the first gesture. You can look around during a guided walk or take over by walking manually. Choose **Home** to return to the opening pavilion. Each route starts from the beginning. You keep your traveler, discoveries, trades and sound setting until you reload the page.
 
 ## Travelers
 
@@ -60,7 +62,7 @@ Choose **Dive to the palace** or take the [route through the moon bridge](docs/a
 
 ## Garden notes
 
-Look for the star beside an optional prompt, even during a guided walk. The book contains a clue for each unopened entry. Finding an object replaces its clue with a chapter note. Walking pauses while the book is open. Tap a red seal to turn sound on and play that discovery’s music.
+Look for the star beside an optional prompt, even during a guided walk. The book contains a clue for each unopened entry. Finding an object replaces its clue with a chapter note. Walking pauses while the book is open. Tap a red seal to turn sound on and play that discovery’s music once. Tap the same seal again or choose **Stop music** at the bottom of the book to end the piece early. The background music continues. Choosing another seal switches pieces. Closing the book ends the replay.
 
 <details>
 <summary>Literary references and spoilers</summary>
