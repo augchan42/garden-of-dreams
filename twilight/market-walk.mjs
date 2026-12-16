@@ -134,8 +134,8 @@ export async function marketWalk(page, shot, portrait = false) {
     await page.keyboard.up('ArrowRight')
   }
   const point = await page.evaluate(async () => {
-    const { camera } = await import('/render.js')
-    const v = camera.position.clone().set(3.3, 1.46, 2).project(camera)
+    const { lens } = await import('/render.js')
+    const v = lens.position.clone().set(3.3, 1.46, 2).project(lens)
     return [((v.x + 1) * innerWidth) / 2, ((1 - v.y) * innerHeight) / 2]
   })
   assert.ok(point[0] > 0 && point[0] < viewport.width)

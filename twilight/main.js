@@ -12,6 +12,7 @@ import { occupied, reading, marketChoices } from './secrets.js'
 import { voyage } from './voyage.js'
 import { visit } from './market/visit.js'
 import { palace } from './palace/visit.js'
+import { travelers } from './travelers/index.js'
 
 architecture()
 garden()
@@ -21,6 +22,7 @@ const update = dream()
 const trip = voyage()
 const market = visit(marketChoices)
 const court = palace()
+const walker = travelers(toggle)
 const reflection = document.querySelector('#reflection')
 function excursion() {
   return court.active ? court : market.active ? market : null
@@ -138,6 +140,7 @@ addEventListener('keydown', (e) => {
     return
   }
   if (reading()) return
+  if (e.code === 'KeyV') return walker.cycle()
   if (e.code === 'KeyN' && !gate.hidden) return enter(market)
   if (e.code === 'KeyP' && !reflection.hidden) return enter(court, true)
   if (court.active) {
@@ -341,6 +344,7 @@ export function advance(dt) {
   const away = excursion()
   if (away) {
     away.update(dt, controls)
+    walker.update(dt, clock, market.walk)
     return {
       x,
       z,
@@ -379,6 +383,8 @@ export function advance(dt) {
     autoSail = false
     dx = dz = 0
   }
+  const onPath = document.body.classList.contains('playing') && !trip.away && !playing && !occupied()
+  walker.update(dt, clock, onPath ? { scene: view.scene, floor, stride, guided: following } : null)
   return { x, z, index, clock, pause, following }
 }
 function tick(now) {

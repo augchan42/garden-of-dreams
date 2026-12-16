@@ -1,10 +1,11 @@
 // The floor and collision model share these segments. Coordinates are metres.
+const moonBridge = [[-6, -6], [9, -6], 3.1, 2.3]
 export const walks = [
   [[0, 13], [0, 9], 2.4],
   [[0, 9], [-6, 6], 2.4],
   [[-6, 6], [-6, 0], 2.4],
   [[-6, 0], [-10, -4], 2.4],
-  [[-6, -6], [9, -6], 3.1, 2.3],
+  moonBridge,
   [[11.1, 9.08], [9, 12], 2.6],
   [[9, 12], [3, 16], 2.6],
   [[-10, -8], [-11, -13], 3],
@@ -24,6 +25,13 @@ export const floors = [
 ]
 export const deck = 0.78
 export const rise = (t, h = 0) => 4 * t * (1 - t) * h
+// Slope along the bridge's east-west axis, from the same parabola as ground().
+export function bridgeIncline(x, z) {
+  const [[west, center], [east], width, h] = moonBridge
+  if (Math.abs(z - center) > width / 2 || x <= west || x >= east) return 0
+  const span = east - west
+  return Math.atan((4 * h * (1 - (2 * (x - west)) / span)) / span)
+}
 export const posts = []
 export function ground(x, z) {
   if (posts.some(([a, b, r]) => (a - x) ** 2 + (b - z) ** 2 < r * r)) return null

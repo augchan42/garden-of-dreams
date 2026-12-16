@@ -4,7 +4,7 @@
 
 ## Playtest
 
-Choose **Visit the fox market** or use the gate at the bamboo grove (N). It’s midnight when you arrive. Walk up to a stall, tap a resident or follow the prompt (E). Pick an offer with 1 or 2.
+Choose **Visit the fox market** or use the gate at the bamboo grove (N). It’s midnight when you arrive. Open the book and switch travelers above the market notes. The lantern now walks ahead. Tap a fox or follow the prompt (E). The camera should move in before the fox speaks, leaving the face and both caption lines clear. Pick an offer with 1 or 2. Step away and walk down the middle of the street to see your chosen traveler again.
 
 | Stop | What to check |
 | --- | --- |
@@ -26,6 +26,7 @@ Try leaving an offer with Escape, opening the book mid-trip, muting with M and l
 ## Where to change it
 
 - [Input](../../main.js), [bamboo gate](../../architecture.js), [trip state](../../market/visit.js) and [offers and book entries](../../market/trades.js)
+- [Travelers](../../travelers/index.js), [walk camera](../../travelers/view.js) and [switching between the garden and the market](../../traveler-walk.mjs)
 - [Street](../../market/street.js), [houses](../../market/buildings.js), [counters](../../market/counter.js), [stage and teahouse](../../market/stage.js)
 - [Foxes](../../market/fox.js), [capybaras](../../market/bath.js), [red pandas](../../market/panda.js) and [lanterns](../../market/lanterns.js)
 - [Shared geometry](../../carving.js), [market materials](../../market/art.js), [sky and paving](../../market/night.js), [rooftop effects](../../market/wishes.js) and [return to the garden](../../dream.js)

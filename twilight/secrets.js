@@ -169,6 +169,9 @@ book.onclick = () => {
   writeBook(document.querySelector('#palace-notes'), palaceNotes())
   book.classList.remove('new')
   document.querySelector('#replay-hint').hidden = !discovered.size
+  // Keep the picker on the notes page that opens for the current walk.
+  const heading = document.body.classList.contains('market') ? '#market-title + h2' : '#notes-title'
+  document.querySelector(heading).after(document.querySelector('#wardrobe'))
   pages.showModal()
   pages.scrollTop = document.body.classList.contains('palace')
     ? document.querySelector('#palace-title').offsetTop - 22

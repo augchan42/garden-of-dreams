@@ -1,6 +1,6 @@
 # Garden of Dreams at twilight
 
-A short first-person interpretation of Grand View Garden from *Dream of the Red Chamber*. The player can explore a loop around a lotus pond or take a guided walk of roughly 95 seconds. The route, buildings, trees, water, and music were made for this experiment. The two lines at the flower mound and lantern release come from Lin Daiyu’s *Song of the Burial of Flowers* in chapter 27. The English renderings are original.
+A short interpretation of Grand View Garden from *Dream of the Red Chamber*. The player can explore a loop around a lotus pond or take a guided walk of roughly 95 seconds. The route, buildings, trees, water, and music were made for this experiment. The two lines at the flower mound and lantern release come from Lin Daiyu’s *Song of the Burial of Flowers* in chapter 27. The English renderings are original.
 
 [Web game index](docs/README.md) · [Release guide](docs/release.md)
 
@@ -14,7 +14,8 @@ Open `dist/Garden of Dreams.html` in a WebGL 2 browser. To build it from source,
 | Drag or left/right arrows | Look around |
 | Shift | Move faster |
 | E or the on-screen prompt | Investigate a discovery or interact with the garden |
-| Book icon or B | Read clues and chapter notes |
+| Book icon or B | Choose a traveler, read clues and replay music |
+| V | Cycle through the Scholar, Poet, Wanderer and first-person view |
 | Follow the path or G | Start, pause or resume the guided walk |
 | M | Toggle audio, including while reading |
 | Circular arrow beside bilingual dialogue | Replay the Mandarin line and turn sound on |
@@ -36,6 +37,12 @@ Open `dist/Garden of Dreams.html` in a WebGL 2 browser. To build it from source,
 | Leave palace or G | Return to the opening screen or the moon bridge |
 
 On touchscreens, move with the left thumb and look with the right. Sound starts on the first gesture. You can look around during a guided walk or take over by walking manually. Reload to reset the encounters.
+
+## Travelers
+
+Start walking as the Scholar. To change, open the book in the garden or fox market. Choose the Poet with a folded parasol, the Wanderer with a straw hat or **First-person view**. Choosing from the opening book starts the guided walk. Changing during a walk keeps your place. The selection lasts until you reload.
+
+Pause the guide and drag to see your traveler’s face. On a phone, drag on the right. The camera moves in for conversations, discoveries and instruments. The island and palace use their own views. When you return to the path, your traveler returns too.
 
 ## The island
 
@@ -102,7 +109,7 @@ VSCO recordings by Sam Gossner and Simon Dalzell, sample cutting by Elan Hickler
 
 ## Scope and verification
 
-The layout takes liberties with the novel. The [area guides](docs/README.md) list the playable routes. Distant buildings are scenery. The visitor is a painted silhouette on a plane. The lighting uses baked vertex colors. The water reflects a second camera. During the first part of Kun’s ascent a separate layer shows the swimming fish beneath the waves. On slower devices the renderer reduces resolution.
+The layout takes liberties with the novel. The [area guides](docs/README.md) list the playable routes. Distant buildings are scenery. The figure crossing the bridge is a painted silhouette on a plane. The three playable travelers use 3D models with a shared walk cycle. The lighting uses baked vertex colors. The water reflects a second camera. During the first part of Kun’s ascent a separate layer shows the swimming fish beneath the waves. On slower devices the renderer reduces resolution.
 
 The [Godot case study](../docs/godot-case-study.md) compares the first view and bridge approach and documents the archived project.
 

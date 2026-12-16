@@ -45,8 +45,8 @@
     </button>
     <button
       id="book"
-      title="Garden notes (B)"
-      aria-label="Open garden notes"
+      title="Travelers and garden notes (B)"
+      aria-label="Open garden notes and choose a traveler"
       aria-haspopup="dialog"
     >
       <svg
@@ -66,6 +66,29 @@
       <button id="close-book" aria-label="Close notes">×</button>
       <div class="eyebrow" lang="zh-Hant">紅 樓 夢</div>
       <h2 id="notes-title">Garden notes</h2>
+      <fieldset id="wardrobe">
+        <legend>Traveler</legend>
+        <p>
+          <span class="start-walk">Choose a traveler to start the guided walk.</span>
+          <span class="turn-around">Stop walking and drag to see your traveler’s face.</span>
+          <span class="desktop">Press V while walking to switch views.</span>
+        </p>
+        <div class="looks">
+          <button type="button" data-traveler="scholar" aria-pressed="true">
+            <img src="./travelers/scholar.jpg?inline" alt="" width="70" height="83" />
+            Scholar
+          </button>
+          <button type="button" data-traveler="poet" aria-pressed="false">
+            <img src="./travelers/poet.jpg?inline" alt="" width="70" height="83" />
+            Poet
+          </button>
+          <button type="button" data-traveler="wanderer" aria-pressed="false">
+            <img src="./travelers/wanderer.jpg?inline" alt="" width="70" height="83" />
+            Wanderer
+          </button>
+        </div>
+        <button type="button" data-traveler="first" aria-pressed="false">First-person view</button>
+      </fieldset>
       <p>
         There are traces of <i>Dream of the Red Chamber</i> along the path. When a prompt appears,
         tap it or press E. You can do this during the guided walk.
