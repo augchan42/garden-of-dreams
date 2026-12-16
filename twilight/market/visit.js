@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { camera, setVenue, uniforms } from '../render.js'
+import { camera, lens, setVenue, uniforms } from '../render.js'
 import { aim, turn } from '../tour.js'
 import {
   teaSound,
@@ -273,19 +273,20 @@ export function visit(choices) {
 
   function tap(x, y) {
     if (mode !== 'lane') return
-    camera.updateMatrixWorld()
+    // Project against what the player sees. Proximity still uses the walker's pose.
+    lens.updateMatrixWorld()
     let best = null,
       nearest = Infinity
     for (const stop of stops) {
       const { x: a, z: b } = atCounter(stop)
-      projected.set(a, stop === stage ? 1.84 : 1.46, b).project(camera)
+      projected.set(a, stop === stage ? 1.84 : 1.46, b).project(lens)
       if (Math.abs(projected.z) > 1) continue
       const d = hypot(
         ((projected.x + 1) * innerWidth) / 2 - x,
         ((1 - projected.y) * innerHeight) / 2 - y,
       )
       const size =
-        innerHeight / (2 * Math.tan((camera.fov * PI) / 360) * distance(pose, atCounter(stop)))
+        innerHeight / (2 * Math.tan((lens.fov * PI) / 360) * distance(lens.position, atCounter(stop)))
       if (d < Math.max(32, 0.91 * size) && d < nearest) {
         best = stop
         nearest = d
@@ -488,6 +489,11 @@ export function visit(choices) {
     look,
     tap,
     update,
+    // Move to a close view for the end of the approach and the conversation.
+    get walk() {
+      if (mode !== 'lane' && !(mode === 'approach' && age < tripTime * 0.79)) return null
+      return { scene: venue.scene, floor: 0, stride, guided: mode === 'approach' }
+    },
     get active() {
       return mode !== 'home'
     },

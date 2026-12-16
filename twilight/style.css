@@ -337,6 +337,94 @@ button:hover {
 #close-book:hover {
   color: #a82b11;
 }
+#wardrobe {
+  border: 0;
+  border-block: 1px solid #97633273;
+  min-width: 0;
+  padding: 13px 0 14px;
+  margin: 12px 0 21px;
+}
+#wardrobe legend {
+  color: #8b2b21;
+  font-size: 19px;
+  padding: 0 8px 0 0;
+}
+#wardrobe .looks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+#wardrobe button {
+  padding: 6px 2px 9px;
+  box-shadow: none;
+  border: 1px solid #915e3542;
+  color: #57311b;
+  border-radius: 5px;
+  background: #fffbea52;
+  line-height: 1.15;
+  min-height: 44px;
+  font-size: clamp(14px, 3.5vw, 16px);
+}
+#wardrobe button:hover {
+  background: #ffe1a5;
+}
+#wardrobe button[aria-pressed='true'] {
+  background: #713124;
+  color: #fff5d9;
+  border-color: #5f2e27;
+  box-shadow: 0 0 0 1px #d7a14f inset;
+}
+#wardrobe img {
+  display: block;
+  margin: 0 auto 5px;
+  width: 70px;
+  max-width: 100%;
+  height: 83px;
+  object-fit: cover;
+  border-radius: 37px 37px 3px 3px;
+  border: 1px solid #d8ad60;
+}
+#wardrobe button:focus-visible {
+  outline: 2px solid #154979;
+  outline-offset: 2px;
+}
+#wardrobe [data-traveler='first'] {
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px;
+}
+#pages #notes-title,
+#pages #market-title + h2 {
+  margin-right: 35px;
+}
+#pages #wardrobe p {
+  font:
+    14px/1.33 Georgia,
+    serif;
+  color: #663521;
+  margin: 0 0 10px;
+}
+@media (max-height: 550px) {
+  #wardrobe img {
+    width: 42px;
+    height: 50px;
+  }
+  #wardrobe {
+    margin-top: 4px;
+    padding: 4px 0;
+  }
+  #wardrobe button {
+    padding: 4px;
+  }
+  #pages #wardrobe p {
+    display: none;
+  }
+}
+
+.playing #wardrobe .start-walk,
+body:not(.playing) #wardrobe .turn-around {
+  display: none;
+}
 .notes section {
   border-top: 1px solid #73321c45;
   padding: 13px 0;

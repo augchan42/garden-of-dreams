@@ -2,6 +2,18 @@ import * as T from 'three'
 
 export const scene = new T.Scene()
 export const camera = new T.PerspectiveCamera(58, 1, 0.045, 320)
+// The original camera stays at eye level for interactions, the gourd and
+// close-ups. A second camera can follow the traveler without moving that eye.
+const followCamera = camera.clone()
+export let lens = camera
+export function setWalkingView(pose) {
+  lens = pose ? followCamera : camera
+  uniforms.walkDistance.value = pose?.gap ?? 0
+  if (pose) {
+    lens.position.set(pose.x, pose.y, pose.z)
+    lens.rotation.set(pose.pitch, pose.yaw, 0, 'YXZ')
+  }
+}
 const renderer = new T.WebGLRenderer({
   canvas: document.querySelector('canvas'),
   powerPreference: 'high-performance',
@@ -23,6 +35,7 @@ noise.magFilter = noise.minFilter = T.LinearFilter
 noise.needsUpdate = true
 export const uniforms = {
   time: { value: 0 },
+  walkDistance: { value: 0 },
   reflected: { value: 0 },
   dream: { value: 0 },
   splash: { value: -1 },
@@ -108,7 +121,7 @@ export const solid = material(
 attribute vec3 ink;
 attribute float kind;
 uniform float strikes[9];
-varying vec3 p, c;
+varying vec3 p, c, eye;
 varying float k;
 void main(){
  p=position; c=ink; k=kind;
@@ -124,13 +137,24 @@ void main(){
   p.x+=sin(time*1.38+p.z+.43*p.y)*.11;
   p.z+=sin(time+.72*p.x+.34*p.y)*.064;
  }
- gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+ eye=(viewMatrix*vec4(p,1.)).xyz;
+ gl_Position=projectionMatrix*vec4(eye,1.);
 }`,
   `
-varying vec3 p,c;
+uniform float walkDistance;
+varying vec3 p,c,eye;
 varying float k;
 void main(){
  if(reflected>.5&&p.y<0.) discard;
+ if(walkDistance>0.&&reflected<.5) {
+  // The first few steps put the lens behind the pavilion's paper screen.
+  if(cameraPosition.z>18.63&&abs(p.z-18.8)<.115&&abs(p.x)<3.79)discard;
+  // Clear only foreground objects between the lens and the walker.
+  float front=walkDistance+eye.z;
+  float above=p.y-cameraPosition.y;
+  if(front>.31&&above> -1.67&&above<.38&&
+     (-eye.z<.72||length(vec2(eye.x,eye.y-.18*eye.z))<.12-eye.z*.164))discard;
+ }
  vec3 color=c;
  if(k<.5){
   vec2 st=vec2(p.x+.61*p.y,p.z+p.y);
@@ -270,9 +294,11 @@ function resize() {
   frame.setSize(w, h)
   waterView.setSize(Math.ceil(w * 0.57), Math.ceil(h * 0.57))
   uniforms.resolution.value.set(w, h)
-  camera.aspect = innerWidth / innerHeight
-  camera.fov = camera.aspect < 1 ? 74 : 58
-  camera.updateProjectionMatrix()
+  for (const eye of [camera, followCamera]) {
+    eye.aspect = innerWidth / innerHeight
+    eye.fov = eye.aspect < 1 ? 74 : 58
+    eye.updateProjectionMatrix()
+  }
 }
 addEventListener('resize', resize)
 resize()
@@ -303,7 +329,7 @@ export function render(t) {
   }
   // A submerged courtyard has no planar reflection.
   if (surface) {
-    mirror.copy(camera)
+    mirror.copy(lens)
     mirror.position.y *= -1
     mirror.rotation.x *= -1
     mirror.rotation.z *= -1
@@ -315,9 +341,9 @@ export function render(t) {
     surface.visible = true
   }
   renderer.setRenderTarget(frame)
-  renderer.render(world, camera)
+  renderer.render(world, lens)
   renderer.setRenderTarget(null)
-  renderer.render(post, camera)
+  renderer.render(post, lens)
   if (t - last > 0.031) slow++
   last = t
   if (++count === 100) {
